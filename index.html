@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BetStats Pro — Analizzatore Schedine SoccerStats</title>
+  <title>BetStats Pro — Analizzatore Schedine & Combo Sisal</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -19,6 +19,8 @@
       --yellow-bg: rgba(245, 158, 11, 0.14);
       --red: #ef4444;
       --red-bg: rgba(239, 68, 68, 0.14);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.14);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,7 +32,7 @@
       padding: 20px;
     }
 
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container { max-width: 1320px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -48,7 +50,7 @@
 
     .grid-main {
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: 1fr 350px;
       gap: 20px;
       align-items: start;
     }
@@ -74,7 +76,7 @@
 
     textarea {
       width: 100%;
-      height: 110px;
+      height: 105px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -128,9 +130,21 @@
       color: var(--accent);
     }
 
+    /* Recap & Signals */
+    .recap-summary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+    .recap-summary strong { color: var(--accent); }
+
     .signals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 12px;
     }
     .signal-box {
@@ -139,6 +153,7 @@
       border: 1px solid var(--border);
     }
     .signal-box.green { background: var(--green-bg); border-color: rgba(16,185,129,0.4); }
+    .signal-box.purple { background: var(--purple-bg); border-color: rgba(167,139,250,0.4); }
     .signal-box.yellow { background: var(--yellow-bg); border-color: rgba(245,158,11,0.4); }
     .signal-box.red { background: var(--red-bg); border-color: rgba(239,68,68,0.4); }
     .signal-tag {
@@ -150,10 +165,29 @@
       display: inline-block;
     }
     .signal-box.green .signal-tag { color: var(--green); }
+    .signal-box.purple .signal-tag { color: var(--purple); }
     .signal-box.yellow .signal-tag { color: var(--yellow); }
     .signal-box.red .signal-tag { color: var(--red); }
     .signal-title { font-weight: 700; font-size: 0.98rem; color: #fff; margin-bottom: 4px; }
-    .signal-desc { font-size: 0.85rem; color: #cbd5e1; }
+    .signal-desc { font-size: 0.84rem; color: #cbd5e1; }
+
+    /* KPI Strip Segna Casa / Ospite / Multigoal */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .kpi-val { font-size: 1.3rem; font-weight: 800; margin: 4px 0; color: #fff; }
+    .kpi-sub { font-size: 0.76rem; color: #cbd5e1; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
@@ -226,9 +260,9 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 6px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       cursor: pointer;
     }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
@@ -255,7 +289,7 @@
     <header>
       <div>
         <h1>BetStats <span>Pro</span></h1>
-        <p>Incolla da SoccerStats (Ctrl+A → Ctrl+C) e ottieni subito analisi tradotta, semafori e promemoria Sisal</p>
+        <p>Analisi completa Casa/Trasferta, Combo, Segna Casa/Ospite, Multigoal e promemoria Sisal</p>
       </div>
     </header>
 
@@ -287,9 +321,13 @@
             </div>
           </div>
 
-          <!-- SEMAFORI E CONSIGLI -->
+          <!-- KPI RAPIDI: SEGNA CASA, SEGNA OSPITE, MULTIGOAL -->
+          <div class="kpi-strip" id="kpiStrip"></div>
+
+          <!-- RECAP COMPLETO E SEMAFORI -->
           <div class="card">
-            <div class="card-title"><span>Semaforo Statistico & Consigli Ragionati</span></div>
+            <div class="card-title"><span>Recap Completo Partita & Consigli Giocate / Combo</span></div>
+            <div class="recap-summary" id="recapSummary"></div>
             <div class="signals-grid" id="signalsContainer"></div>
           </div>
 
@@ -307,6 +345,24 @@
                   </tr>
                 </thead>
                 <tbody id="statsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TABELLA DISTRIBUZIONE MULTIGOAL & TEMPI -->
+          <div class="card">
+            <div class="card-title"><span>Fasce Multigoal, Primo/Secondo Tempo & Corner</span></div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Indicatore</th>
+                    <th id="thHomeExtra">Casa</th>
+                    <th id="thAwayExtra">Trasferta</th>
+                    <th>Media</th>
+                  </tr>
+                </thead>
+                <tbody id="extraTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -340,23 +396,6 @@
               </div>
             </div>
           </div>
-
-          <!-- STATISTICHE AGGIUNTIVE: CORNER, MINUTI, PRECEDENTI -->
-          <div class="card">
-            <div class="card-title"><span>Dettagli Extra: Primo Tempo, Corner e Precedenti</span></div>
-            <div style="overflow-x:auto;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Indicatore</th>
-                    <th id="thHomeExtra">Casa</th>
-                    <th id="thAwayExtra">Trasferta</th>
-                  </tr>
-                </thead>
-                <tbody id="extraTableBody"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -365,21 +404,25 @@
         <div class="card note-box">
           <div class="card-title"><span>2. Appunto Esito per Sisal</span></div>
           <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
-            Segna l'esito scelto per ricordarlo quando apri Sisal.
+            Clicca uno o più esiti rapidi (si uniscono con "+") o scrivi a mano.
           </p>
-          <input type="text" id="pickInput" placeholder="Es. 1X + Over 1.5, Gol, 2..." />
+          <input type="text" id="pickInput" placeholder="Es. 1X + Over 1.5, Segna Casa, MG 2-4..." />
           <div class="quick-chips">
             <span class="chip" onclick="setPick('1')">1</span>
             <span class="chip" onclick="setPick('X')">X</span>
             <span class="chip" onclick="setPick('2')">2</span>
             <span class="chip" onclick="setPick('1X')">1X</span>
             <span class="chip" onclick="setPick('X2')">X2</span>
+            <span class="chip" onclick="setPick('Segna Casa')">Segna Casa</span>
+            <span class="chip" onclick="setPick('Segna Ospite')">Segna Ospite</span>
             <span class="chip" onclick="setPick('Gol')">Gol</span>
             <span class="chip" onclick="setPick('NoGol')">NoGol</span>
             <span class="chip" onclick="setPick('Over 1.5')">Over 1.5</span>
             <span class="chip" onclick="setPick('Over 2.5')">Over 2.5</span>
             <span class="chip" onclick="setPick('Under 2.5')">Under 2.5</span>
-            <span class="chip" onclick="setPick('Multigol 2-4')">MG 2-4</span>
+            <span class="chip" onclick="setPick('MG 1-3')">MG 1-3</span>
+            <span class="chip" onclick="setPick('MG 2-4')">MG 2-4</span>
+            <span class="chip" onclick="setPick('MG 2-5')">MG 2-5</span>
           </div>
           <button class="btn-green" style="width:100%;" onclick="savePick()">+ Salva e Passa alla Prossima</button>
 
@@ -444,7 +487,7 @@
                     || lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+\s+[A-Za-z]{3}/i.test(l));
       if (dateLine) matchDateStr = dateLine;
 
-      // 2. Classifica e Forma Ultime 8 (gestisce sia 1 che 2 cifre nei punti!)
+      // 2. Classifica e Forma Ultime 8
       const standings = extractStandings(lines, "Points", "Form (Last 8)", false);
       const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals", true);
 
@@ -458,7 +501,9 @@
       const awayComp = extractComparisonBlock(lines, awayTeam);
       fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
 
-      // 4. Corner e Over HT
+      // 4. Fasce Multigoal, Primo/Secondo Tempo e Corner
+      const mgStats = extractMultigoalDistribution(lines);
+      const halfStats = extractHalfStats(lines);
       const cornerStats = extractCornerStats(lines);
       const htStats = extractHTStats(lines);
 
@@ -470,6 +515,19 @@
 
       // 7. Precedenti (H2H)
       const h2hSummary = extractH2H(lines);
+
+      // Calcolo indici incrociati Segna Casa & Segna Ospite
+      const homeScoresPct = homeComp.failedScore !== null ? (100 - homeComp.failedScore) : null;
+      const awayConcedesPct = awayComp.cleanSheet !== null ? (100 - awayComp.cleanSheet) : null;
+      const probSegnaCasa = (homeScoresPct !== null && awayConcedesPct !== null)
+        ? Math.round((homeScoresPct + awayConcedesPct) / 2)
+        : homeScoresPct;
+
+      const awayScoresPct = awayComp.failedScore !== null ? (100 - awayComp.failedScore) : null;
+      const homeConcedesPct = homeComp.cleanSheet !== null ? (100 - homeComp.cleanSheet) : null;
+      const probSegnaOspite = (awayScoresPct !== null && homeConcedesPct !== null)
+        ? Math.round((awayScoresPct + homeConcedesPct) / 2)
+        : awayScoresPct;
 
       // Aggiorna UI Header
       currentMatchTitle = `${homeTeam} - ${awayTeam}`;
@@ -488,6 +546,44 @@
       document.getElementById("lblHomeTrends").textContent = `Trend — ${homeTeam}`;
       document.getElementById("lblAwayTrends").textContent = `Trend — ${awayTeam}`;
 
+      // Popola KPI Strip (Segna Casa, Segna Ospite, Over 1.5, MG 2-3, MG 2-4)
+      const avgO15 = (homeComp.o15 !== null && awayComp.o15 !== null) ? Math.round((homeComp.o15 + awayComp.o15) / 2) : null;
+      const avgMg23 = (mgStats.home23 !== null && mgStats.away23 !== null) ? Math.round((mgStats.home23 + mgStats.away23) / 2) : null;
+      const avgMg24 = (mgStats.home24 !== null && mgStats.away24 !== null) ? Math.round((mgStats.home24 + mgStats.away24) / 2) : null;
+
+      renderKpiStrip([
+        {
+          label: `Segna ${homeTeam}`,
+          val: probSegnaCasa !== null ? probSegnaCasa + "%" : "-",
+          sub: `Segna ${homeScoresPct ?? "-"}% • Osp. subisce ${awayConcedesPct ?? "-"}%`,
+          color: probSegnaCasa >= 70 ? "var(--green)" : (probSegnaCasa <= 45 ? "var(--red)" : "var(--yellow)")
+        },
+        {
+          label: `Segna ${awayTeam}`,
+          val: probSegnaOspite !== null ? probSegnaOspite + "%" : "-",
+          sub: `Segna ${awayScoresPct ?? "-"}% • Casa subisce ${homeConcedesPct ?? "-"}%`,
+          color: probSegnaOspite >= 70 ? "var(--green)" : (probSegnaOspite <= 45 ? "var(--red)" : "var(--yellow)")
+        },
+        {
+          label: "Over 1.5 Incrociato",
+          val: avgO15 !== null ? avgO15 + "%" : "-",
+          sub: `Casa ${homeComp.o15 ?? "-"}% • Trasf. ${awayComp.o15 ?? "-"}%`,
+          color: avgO15 >= 75 ? "var(--green)" : (avgO15 <= 50 ? "var(--red)" : "var(--yellow)")
+        },
+        {
+          label: "Multigol 2-3",
+          val: avgMg23 !== null ? avgMg23 + "%" : "-",
+          sub: `Casa ${mgStats.home23 ?? "-"}% • Trasf. ${mgStats.away23 ?? "-"}%`,
+          color: avgMg23 >= 50 ? "var(--green)" : "var(--accent)"
+        },
+        {
+          label: "Multigol 2-4",
+          val: avgMg24 !== null ? avgMg24 + "%" : "-",
+          sub: `Casa ${mgStats.home24 ?? "-"}% • Trasf. ${mgStats.away24 ?? "-"}%`,
+          color: avgMg24 >= 65 ? "var(--green)" : "var(--accent)"
+        }
+      ]);
+
       // Popola Tabella Principale
       const metrics = [
         { label: "Media Punti a Partita (PPG)", h: homeComp.ppg, a: awayComp.ppg, isPct: false },
@@ -497,8 +593,9 @@
         { label: "Media Gol Fatti", h: homeComp.gf, a: awayComp.gf, isPct: false },
         { label: "Media Gol Subiti", h: homeComp.ga, a: awayComp.ga, isPct: false },
         { label: "Media Gol Totali Partita", h: homeComp.totGoals, a: awayComp.totGoals, isPct: false },
+        { label: "Segna almeno 1 Gol (Over 0.5 Team)", h: homeScoresPct, a: awayScoresPct, isPct: true },
+        { label: "Subisce almeno 1 Gol", h: homeConcedesPct, a: awayConcedesPct, isPct: true },
         { label: "Porta Inviolata (Clean Sheet)", h: homeComp.cleanSheet, a: awayComp.cleanSheet, isPct: true },
-        { label: "Partite Senza Segnare", h: homeComp.failedScore, a: awayComp.failedScore, isPct: true, invert: true },
         { label: "Over 1.5 Gol", h: homeComp.o15, a: awayComp.o15, isPct: true },
         { label: "Over 2.5 Gol", h: homeComp.o25, a: awayComp.o25, isPct: true },
         { label: "Over 3.5 Gol", h: homeComp.o35, a: awayComp.o35, isPct: true },
@@ -526,32 +623,55 @@
         tbody.appendChild(tr);
       });
 
-      // Popola Tabella Extra
+      // Popola Tabella Extra (Multigoal, Tempi, Corner, Precedenti)
+      const calcAvgPct = (v1, v2) => (v1 !== null && v2 !== null) ? Math.round((v1 + v2) / 2) + "%" : "-";
       const extraBody = document.getElementById("extraTableBody");
       extraBody.innerHTML = `
         <tr>
-          <td>Media Corner a Favore</td>
-          <td><strong>${cornerStats.homeFor !== null ? cornerStats.homeFor.toFixed(2) : "-"}</strong></td>
-          <td><strong>${cornerStats.awayFor !== null ? cornerStats.awayFor.toFixed(2) : "-"}</strong></td>
+          <td>Partite con 0 o 1 Gol (Under 1.5 / MG 0-1)</td>
+          <td>${formatVal(mgStats.home01, true, true)}</td>
+          <td>${formatVal(mgStats.away01, true, true)}</td>
+          <td><strong>${calcAvgPct(mgStats.home01, mgStats.away01)}</strong></td>
         </tr>
         <tr>
-          <td>Media Corner Totali Partita</td>
-          <td>${cornerStats.homeTot !== null ? cornerStats.homeTot.toFixed(2) : "-"}</td>
-          <td>${cornerStats.awayTot !== null ? cornerStats.awayTot.toFixed(2) : "-"}</td>
+          <td>Partite con 2 o 3 Gol (Multigol 2-3)</td>
+          <td>${formatVal(mgStats.home23, true)}</td>
+          <td>${formatVal(mgStats.away23, true)}</td>
+          <td><strong>${calcAvgPct(mgStats.home23, mgStats.away23)}</strong></td>
         </tr>
         <tr>
-          <td>Over 8.5 Corner Totali</td>
-          <td>${formatVal(cornerStats.homeO85, true)}</td>
-          <td>${formatVal(cornerStats.awayO85, true)}</td>
+          <td>Partite con 2-4 Gol (Multigol 2-4)</td>
+          <td>${formatVal(mgStats.home24, true)}</td>
+          <td>${formatVal(mgStats.away24, true)}</td>
+          <td><strong>${calcAvgPct(mgStats.home24, mgStats.away24)}</strong></td>
+        </tr>
+        <tr>
+          <td>Partite con 4+ Gol (Over 3.5 / MG 4+)</td>
+          <td>${formatVal(mgStats.home4p, true)}</td>
+          <td>${formatVal(mgStats.away4p, true)}</td>
+          <td><strong>${calcAvgPct(mgStats.home4p, mgStats.away4p)}</strong></td>
         </tr>
         <tr>
           <td>Over 0.5 Gol nel 1° Tempo</td>
           <td>${formatVal(htStats.homeO05, true)}</td>
           <td>${formatVal(htStats.awayO05, true)}</td>
+          <td><strong>${calcAvgPct(htStats.homeO05, htStats.awayO05)}</strong></td>
+        </tr>
+        <tr>
+          <td>Segna nel 1° Tempo / Segna nel 2° Tempo</td>
+          <td>${halfStats.home1H ?? "-"}% / ${halfStats.home2H ?? "-"}%</td>
+          <td>${halfStats.away1H ?? "-"}% / ${halfStats.away2H ?? "-"}%</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>Media Corner a Favore (Totali Partita)</td>
+          <td><strong>${cornerStats.homeFor !== null ? cornerStats.homeFor.toFixed(2) : "-"}</strong> (${cornerStats.homeTot ?? "-"})</td>
+          <td><strong>${cornerStats.awayFor !== null ? cornerStats.awayFor.toFixed(2) : "-"}</strong> (${cornerStats.awayTot ?? "-"})</td>
+          <td>-</td>
         </tr>
         <tr>
           <td>Precedenti Diretti (Storico Divisione)</td>
-          <td colspan="2" style="text-align:center; color:#cbd5e1;">${h2hSummary}</td>
+          <td colspan="3" style="text-align:center; color:#cbd5e1;">${h2hSummary}</td>
         </tr>
       `;
 
@@ -560,9 +680,28 @@
       renderTrends("homeTrendsList", trends.home);
       renderTrends("awayTrendsList", trends.away);
 
-      generateSignals(homeTeam, awayTeam, homeComp, awayComp, cornerStats, homeRank, awayRank, homeForm8, awayForm8);
+      generateSignals(
+        homeTeam, awayTeam, homeComp, awayComp,
+        probSegnaCasa, probSegnaOspite, mgStats, cornerStats,
+        homeRank, awayRank, homeForm8, awayForm8
+      );
 
       document.getElementById("dashboard").classList.remove("hidden");
+    }
+
+    function renderKpiStrip(items) {
+      const strip = document.getElementById("kpiStrip");
+      strip.innerHTML = "";
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "kpi-card";
+        div.innerHTML = `
+          <div class="kpi-label">${item.label}</div>
+          <div class="kpi-val" style="color:${item.color};">${item.val}</div>
+          <div class="kpi-sub">${item.sub}</div>
+        `;
+        strip.appendChild(div);
+      });
     }
 
     function formatVal(val, isPct, invert = false) {
@@ -588,9 +727,6 @@
         if (lines[i].startsWith(endMarker)) break;
         if (lines[i] !== "GPPts") block += lines[i] + "\n";
       }
-
-      // Se è Form (Last 8), le partite giocate sono sempre 1 cifra (es. "8"), quindi il resto sono punti (1 o 2 cifre: es. "Lecce87" -> GP=8, Pts=7)
-      // Se è la classifica generale, se il blocco cifre è lungo 3 (es. "149"), GP=14 e Pts=9; se è lungo 4 (es. "1436"), GP=14 e Pts=36.
       const regex = /([A-Za-z][A-Za-z\s.'-]+?)(\d{2,5})(?=\s|$|[A-Z])/g;
       let m;
       let pos = 1;
@@ -604,13 +740,7 @@
             gp = digits.slice(0, 1);
             pts = digits.slice(1);
           } else {
-            if (digits.length === 3) {
-              gp = digits.slice(0, 2);
-              pts = digits.slice(2);
-            } else if (digits.length === 4) {
-              gp = digits.slice(0, 2);
-              pts = digits.slice(2);
-            } else if (digits.length === 5) {
+            if (digits.length >= 3) {
               gp = digits.slice(0, 2);
               pts = digits.slice(2);
             } else {
@@ -649,7 +779,6 @@
         const m = block.match(re);
         return m ? parseFloat(m[1]) : null;
       };
-
       const getPct = (label) => {
         const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)%", "i");
         const m = block.match(re);
@@ -706,6 +835,45 @@
         if (h.bts === null) h.bts = v1;
         if (a.bts === null) a.bts = v2;
       }
+    }
+
+    function extractMultigoalDistribution(lines) {
+      const idx = lines.findIndex(l => l === "Scored + Conceded per match");
+      if (idx === -1) return { home01: null, away01: null, home23: null, away23: null, home24: null, away24: null, home4p: null, away4p: null };
+      const block = lines.slice(idx, idx + 45).join(" ");
+
+      const getPair = (label) => {
+        const re = new RegExp("(\\d+)%\\s*\\d+%\\s*" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\d+%\\s*(\\d+)%", "i");
+        const m = block.match(re);
+        return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [null, null];
+      };
+
+      const [home01, away01] = getPair("Total = 0 or 1");
+      const [home23, away23] = getPair("Total = 2 or 3");
+      const [home4, away4] = getPair("Total = 4");
+      const [home4p, away4p] = getPair("Total = 4+");
+
+      return {
+        home01, away01,
+        home23, away23,
+        home24: (home23 !== null && home4 !== null) ? Math.min(100, home23 + home4) : null,
+        away24: (away23 !== null && away4 !== null) ? Math.min(100, away23 + away4) : null,
+        home4p, away4p
+      };
+    }
+
+    function extractHalfStats(lines) {
+      const idx = lines.findIndex(l => l === "Scoring rates");
+      if (idx === -1) return { home1H: null, away1H: null, home2H: null, away2H: null };
+      const block = lines.slice(idx, idx + 40).join(" ");
+      const m1 = block.match(/(\d+)%\s*\d+%\s*Scoring Rate 1st-H\.\s*\d+%\s*(\d+)%/i);
+      const m2 = block.match(/(\d+)%\s*\d+%\s*Scoring Rate 2nd-H\.\s*\d+%\s*(\d+)%/i);
+      return {
+        home1H: m1 ? parseInt(m1[1], 10) : null,
+        away1H: m1 ? parseInt(m1[2], 10) : null,
+        home2H: m2 ? parseInt(m2[1], 10) : null,
+        away2H: m2 ? parseInt(m2[2], 10) : null
+      };
     }
 
     function extractCornerStats(lines) {
@@ -829,7 +997,6 @@
           break;
         }
       }
-
       if (bottomTrendsIdx !== -1) {
         let currentSide = null;
         for (let i = bottomTrendsIdx + 1; i < lines.length; i++) {
@@ -872,93 +1039,139 @@
       return `Over 2.5 nei precedenti: ${o25 ? o25[1] : "-"} • Gol (BTS) nei precedenti: ${bts ? bts[1] : "-"}`;
     }
 
-    function generateSignals(home, away, h, a, corners, hRank, aRank, hForm8, aForm8) {
+    function generateSignals(home, away, h, a, probCasa, probOspite, mg, corners, hRank, aRank, hForm8, aForm8) {
       const container = document.getElementById("signalsContainer");
+      const summaryBox = document.getElementById("recapSummary");
       container.innerHTML = "";
       const signals = [];
 
-      // 1. Segnale Esito 1X2
+      const avgO15 = (h.o15 !== null && a.o15 !== null) ? Math.round((h.o15 + a.o15) / 2) : 0;
+      const avgO25 = (h.o25 !== null && a.o25 !== null) ? Math.round((h.o25 + a.o25) / 2) : 0;
+      const avgBts = (h.bts !== null && a.bts !== null) ? Math.round((h.bts + a.bts) / 2) : 0;
+      const avgMg24 = (mg.home24 !== null && mg.away24 !== null) ? Math.round((mg.home24 + mg.away24) / 2) : 0;
+
+      // Testo Recap Generale
+      let recapParts = [];
       if (h.ppg !== null && a.ppg !== null) {
-        const diff = h.ppg - a.ppg;
-        if (diff >= 0.30 && (h.wins >= 35 || a.defeats >= 70)) {
-          signals.push({
-            type: "green",
-            tag: "Fattore Campo",
-            title: `Segno 1 / 1X Favorito (${home})`,
-            desc: `${home} fa ${h.ppg.toFixed(2)} PPG in casa contro ${a.ppg.toFixed(2)} PPG di ${away} fuori (${a.defeats}% sconfitte esterne).`
-          });
-        } else if (a.ppg - h.ppg >= 0.30 && (a.wins >= 35 || h.defeats >= 70)) {
-          signals.push({
-            type: "green",
-            tag: "Colpo Esterno",
-            title: `Ospiti Favoriti: 2 o X2 (${away})`,
-            desc: `${away} ha un miglior ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} in difficoltà in casa.`
-          });
-        } else {
-          signals.push({
-            type: "yellow",
-            tag: "Equilibrio 1X2",
-            title: "Partita Equilibrata — Meglio Doppia Chance o Gol",
-            desc: `Medie punti vicine (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori). Valuta 1X/X2 o i mercati sui gol.`
-          });
-        }
+        if (h.ppg - a.ppg >= 0.35) recapParts.push(`<strong>${home}</strong> favorita dal fattore campo (${h.ppg.toFixed(2)} PPG in casa vs ${a.ppg.toFixed(2)} PPG fuori di ${away}).`);
+        else if (a.ppg - h.ppg >= 0.35) recapParts.push(`<strong>${away}</strong> nettamente più incisiva fuori casa (${a.ppg.toFixed(2)} PPG vs ${h.ppg.toFixed(2)} PPG interni di ${home}).`);
+        else recapParts.push(`Match equilibrato sul piano dei punti (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori).`);
       }
+      recapParts.push(`Indice <strong>Segna Casa: ${probCasa ?? "-"}%</strong> | <strong>Segna Ospite: ${probOspite ?? "-"}%</strong> | <strong>Over 1.5: ${avgO15}%</strong> | <strong>Gol: ${avgBts}%</strong>.`);
+      summaryBox.innerHTML = recapParts.join(" ");
 
-      // 2. Segnale Over / Under
-      if (h.o15 !== null && a.o15 !== null) {
-        const avgO15 = (h.o15 + a.o15) / 2;
-        const avgO25 = (h.o25 + a.o25) / 2;
-        if (avgO25 >= 60) {
-          signals.push({
-            type: "green",
-            tag: "Trend Gol Alti",
-            title: `Ottimo Over 2.5 (${Math.round(avgO25)}% incrociato)`,
-            desc: `${home} registra Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
-          });
-        } else if (avgO15 >= 75) {
-          signals.push({
-            type: "green",
-            tag: "Alta Affidabilità",
-            title: `Solido Over 1.5 (${Math.round(avgO15)}% incrociato)`,
-            desc: `Almeno 2 gol totali nel ${h.o15}% delle gare interne di ${home} e nel ${a.o15}% delle esterne di ${away}.`
-          });
-        } else if (avgO25 <= 35) {
-          signals.push({
-            type: "red",
-            tag: "Allerta Under",
-            title: `Rischio Gara Bloccata — Under 2.5 / 3.5`,
-            desc: `Media Over 2.5 molto bassa (${Math.round(avgO25)}%). ${home} in casa fa Over 2.5 solo nel ${h.o25}%.`
-          });
-        }
-      }
-
-      // 3. Segnale Gol / NoGol
-      if (h.bts !== null && a.bts !== null) {
-        const avgBts = (h.bts + a.bts) / 2;
-        if (avgBts >= 60 && h.failedScore <= 25 && a.failedScore <= 25) {
-          signals.push({
-            type: "green",
-            tag: "Segnale Gol (BTS)",
-            title: `Entrambe a Segno Probabile (${Math.round(avgBts)}%)`,
-            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
-          });
-        } else if (avgBts <= 40 || h.failedScore >= 45 || a.failedScore >= 45) {
-          signals.push({
-            type: "red",
-            tag: "Attenzione NoGol",
-            title: `Alto Rischio NoGol (Gol solo al ${Math.round(avgBts)}%)`,
-            desc: `${home} non segna nel ${h.failedScore}% in casa; ${away} non segna nel ${a.failedScore}% fuori.`
-          });
-        }
-      }
-
-      // 4. Segnale Corner
-      if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0 || corners.homeTot >= 10.5) {
+      // 1. Segna Casa / Segna Ospite
+      if (probCasa >= 72) {
         signals.push({
           type: "green",
+          tag: "Giocata Base",
+          title: `Segna ${home} (Over 0.5 Casa — ${probCasa}%)`,
+          desc: `${home} va a segno nel ${100 - h.failedScore}% in casa e ${away} subisce gol nel ${100 - a.cleanSheet}% delle trasferte.`
+        });
+      }
+      if (probOspite >= 72) {
+        signals.push({
+          type: "green",
+          tag: "Giocata Base",
+          title: `Segna ${away} (Over 0.5 Ospite — ${probOspite}%)`,
+          desc: `${away} segna nel ${100 - a.failedScore}% delle trasferte e ${home} subisce gol nel ${100 - h.cleanSheet}% in casa.`
+        });
+      }
+
+      // 2. Combo Consigliate (1X + Over 1.5, 1 + Gol, X2 + Over 1.5)
+      if (h.ppg !== null && a.ppg !== null) {
+        const diff = h.ppg - a.ppg;
+        if (diff >= 0.35 && avgO15 >= 70) {
+          signals.push({
+            type: "purple",
+            tag: "Combo Consigliata",
+            title: `Combo 1X + Over 1.5 (oppure 1X + MG 1-4)`,
+            desc: `${home} perde raramente in casa (${h.defeats}% sconfitte) e l'Over 1.5 incrociato è al ${avgO15}%.`
+          });
+        }
+        if (diff >= 0.45 && avgBts >= 60 && probOspite >= 65) {
+          signals.push({
+            type: "purple",
+            tag: "Combo Quota Alta",
+            title: `Combo 1 + Gol (oppure 1X + Gol)`,
+            desc: `${home} superiore in casa (${h.wins}% vittorie) ma concede spesso (${100 - h.cleanSheet}%), con ${away} che segna regolarmente fuori.`
+          });
+        }
+        if (a.ppg - h.ppg >= 0.35 && avgO15 >= 70) {
+          signals.push({
+            type: "purple",
+            tag: "Combo Consigliata",
+            title: `Combo X2 + Over 1.5 (oppure X2 + Segna Ospite)`,
+            desc: `${away} rende bene fuori (${a.ppg.toFixed(2)} PPG) in una gara da almeno 2 gol (${avgO15}% incrociato).`
+          });
+        }
+        if (a.ppg - h.ppg >= 0.45 && avgBts >= 60 && probCasa >= 65) {
+          signals.push({
+            type: "purple",
+            tag: "Combo Quota Alta",
+            title: `Combo 2 + Gol (oppure X2 + Gol)`,
+            desc: `${away} favorito fuori casa, ma ${home} segna comunque nel ${100 - h.failedScore}% delle gare interne.`
+          });
+        }
+      }
+
+      // 3. Over / Under & Multigoal
+      if (avgO25 >= 62) {
+        signals.push({
+          type: "green",
+          tag: "Mercato Gol",
+          title: `Over 2.5 / Multigol 2-4 (${avgO25}% Over 2.5)`,
+          desc: `Media gol alta: ${home} fa Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
+        });
+      } else if (avgO15 >= 75) {
+        signals.push({
+          type: "green",
+          tag: "Mercato Gol",
+          title: `Over 1.5 / Multigol 2-4 (${avgO15}% Over 1.5)`,
+          desc: `Ottima continuità di reti: Over 1.5 al ${h.o15}% per ${home} e al ${a.o15}% per ${away}.`
+        });
+      } else if (avgO25 <= 35) {
+        signals.push({
+          type: "red",
+          tag: "Allerta Under",
+          title: `Partita Bloccata — Under 2.5 / Multigol 1-3`,
+          desc: `Over 2.5 incrociato solo al ${avgO25}%. Evitare Over alti e puntare su Multigol 1-3 o Under 2.5.`
+        });
+      }
+
+      if (avgMg24 >= 65 && avgO25 < 62) {
+        signals.push({
+          type: "green",
+          tag: "Specialità Multigol",
+          title: `Multigol 2-4 (${avgMg24}% incrociato)`,
+          desc: `La fascia 2-4 gol copre la grande maggioranza dei risultati di entrambe le squadre.`
+        });
+      }
+
+      // 4. Gol / NoGol Alert
+      if (avgBts >= 62 && probCasa >= 70 && probOspite >= 70) {
+        signals.push({
+          type: "green",
+          tag: "Entrambe Segnano",
+          title: `Gol (BTS) Molto Probabile (${avgBts}% incrociato)`,
+          desc: `Entrambe hanno ottime medie realizzative e difese perforabili nel rispettivo contesto.`
+        });
+      } else if (avgBts <= 38 || probCasa <= 48 || probOspite <= 48) {
+        signals.push({
+          type: "red",
+          tag: "Rischio NoGol",
+          title: `Attenzione NoGol (Gol solo al ${avgBts}%)`,
+          desc: `Almeno una delle due squadre fatica parecchio a segnare (Segna Casa ${probCasa}%, Segna Ospite ${probOspite}%).`
+        });
+      }
+
+      // 5. Corner
+      if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0 || corners.homeTot >= 10.5) {
+        signals.push({
+          type: "yellow",
           tag: "Mercato Corner",
-          title: `Buona Media Corner (${(corners.homeTot || corners.awayTot).toFixed(2)}/gara)`,
-          desc: `${home} registra ${corners.homeTot} corner totali nelle sue gare interne (Over 8.5 al ${corners.homeO85}%).`
+          title: `Over 8.5 Corner Totali (${(corners.homeTot || corners.awayTot).toFixed(2)}/gara)`,
+          desc: `Media corner elevata nelle partite di ${home} (${corners.homeTot} a partita).`
         });
       }
 
@@ -977,7 +1190,7 @@
     function savePick() {
       const pick = document.getElementById("pickInput").value.trim();
       if (!pick) {
-        alert("Scrivi prima l'esito scelto (es. Gol, 1X, Over 1.5)");
+        alert("Scrivi prima l'esito scelto (es. Gol, 1X + Over 1.5, Segna Casa)");
         return;
       }
       const matchName = currentMatchTitle || "Partita senza nome";
