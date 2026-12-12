@@ -118,7 +118,7 @@
     .team-box.away { text-align: right; }
     @media (max-width: 600px) { .team-box.away { text-align: left; } }
     .team-name { font-size: 1.35rem; font-weight: 800; color: #fff; }
-    .team-meta { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .team-meta { font-size: 0.88rem; color: #cbd5e1; margin-top: 4px; font-weight: 500; }
     .vs-badge {
       background: var(--surface-2);
       padding: 6px 14px;
@@ -444,9 +444,9 @@
                     || lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+\s+[A-Za-z]{3}/i.test(l));
       if (dateLine) matchDateStr = dateLine;
 
-      // 2. Classifica e Forma Ultime 8
-      const standings = extractStandings(lines, "Points", "Form (Last 8)");
-      const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals");
+      // 2. Classifica e Forma Ultime 8 (gestisce sia 1 che 2 cifre nei punti!)
+      const standings = extractStandings(lines, "Points", "Form (Last 8)", false);
+      const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals", true);
 
       const homeRank = standings[homeTeam] || { pos: "-", gp: "-", pts: "-" };
       const awayRank = standings[awayTeam] || { pos: "-", gp: "-", pts: "-" };
@@ -458,14 +458,14 @@
       const awayComp = extractComparisonBlock(lines, awayTeam);
       fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
 
-      // 4. Corner e Over HT (flessibile con spazi o a capo!)
+      // 4. Corner e Over HT
       const cornerStats = extractCornerStats(lines);
       const htStats = extractHTStats(lines);
 
       // 5. Ultimi Risultati Specifici Casa e Trasferta
       const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
 
-      // 6. Trend SoccerStats (anche senza trattini davanti!)
+      // 6. Trend SoccerStats
       const trends = extractTrends(lines, homeTeam, awayTeam);
 
       // 7. Precedenti (H2H)
@@ -579,7 +579,7 @@
       return `<span class="pill ${cls}">${val}%</span>`;
     }
 
-    function extractStandings(lines, startMarker, endMarker) {
+    function extractStandings(lines, startMarker, endMarker, isForm8) {
       const result = {};
       const start = lines.findIndex(l => l === startMarker);
       if (start === -1) return result;
@@ -588,13 +588,37 @@
         if (lines[i].startsWith(endMarker)) break;
         if (lines[i] !== "GPPts") block += lines[i] + "\n";
       }
-      const regex = /([A-Za-z][A-Za-z\s.'-]+?)(\d{1,2})(\d{2,3})(?=\s|$|[A-Z])/g;
+
+      // Se è Form (Last 8), le partite giocate sono sempre 1 cifra (es. "8"), quindi il resto sono punti (1 o 2 cifre: es. "Lecce87" -> GP=8, Pts=7)
+      // Se è la classifica generale, se il blocco cifre è lungo 3 (es. "149"), GP=14 e Pts=9; se è lungo 4 (es. "1436"), GP=14 e Pts=36.
+      const regex = /([A-Za-z][A-Za-z\s.'-]+?)(\d{2,5})(?=\s|$|[A-Z])/g;
       let m;
       let pos = 1;
       while ((m = regex.exec(block)) !== null) {
         const team = m[1].trim();
+        const digits = m[2];
         if (team.length > 2) {
-          result[team] = { pos: pos++, gp: m[2], pts: m[3] };
+          let gp = "-";
+          let pts = "-";
+          if (isForm8) {
+            gp = digits.slice(0, 1);
+            pts = digits.slice(1);
+          } else {
+            if (digits.length === 3) {
+              gp = digits.slice(0, 2);
+              pts = digits.slice(2);
+            } else if (digits.length === 4) {
+              gp = digits.slice(0, 2);
+              pts = digits.slice(2);
+            } else if (digits.length === 5) {
+              gp = digits.slice(0, 2);
+              pts = digits.slice(2);
+            } else {
+              gp = digits.slice(0, 1);
+              pts = digits.slice(1);
+            }
+          }
+          result[team] = { pos: pos++, gp, pts };
         }
       }
       return result;
@@ -773,6 +797,8 @@
         .replace(/have scored (\d+%) of their goals in the second half/i, "ha segnato il $1 dei propri gol nel 2° tempo")
         .replace(/have scored (\d+%) of their goals in the first 15 minutes/i, "ha segnato il $1 dei gol nei primi 15 minuti")
         .replace(/have scored (\d+%) of their goals after the 75th minute/i, "ha segnato il $1 dei gol dopo il 75'")
+        .replace(/have lost their last (\d+) home matches/i, "ha perso le ultime $1 gare in casa")
+        .replace(/have lost their last (\d+) away matches/i, "ha perso le ultime $1 gare in trasferta")
         .replace(/have lost their last (\d+) matches/i, "ha perso le ultime $1 partite")
         .replace(/have won their last (\d+) matches/i, "ha vinto le ultime $1 partite")
         .replace(/have lost (\d+%) of their (\d+) matches/i, "ha perso il $1 delle $2 partite giocate")
@@ -788,7 +814,7 @@
         .replace(/team-conceded-first rate is at (\d+%), which is (\d+%) (better|worse) than the league average of (\d+%)/i, "subisce per prima nel $1 dei casi ($2 $3 rispetto alla media del $4)")
         .replace(/is ranked at the bottom of the Away table/i, "è ultima nella classifica trasferte")
         .replace(/is ranked at the bottom of the Offence table/i, "ha il peggior attacco del campionato")
-        .replace(/is ranked at the bottom of the Offence at Home table/i, "ha il peggior attacco casalingo")
+        .replace(/is ranked at the bottom of the.*Home table/i, "ha il peggior rendimento casalingo")
         .replace(/is ranked at the bottom of the Offence Away table/i, "ha il peggior attacco esterno")
         .replace(/All of .*?'s points have been earned at home/i, "tutti i suoi punti sono stati conquistati solo in casa");
     }
@@ -854,19 +880,19 @@
       // 1. Segnale Esito 1X2
       if (h.ppg !== null && a.ppg !== null) {
         const diff = h.ppg - a.ppg;
-        if (diff >= 0.40 && (h.wins >= 40 || a.defeats >= 70)) {
+        if (diff >= 0.30 && (h.wins >= 35 || a.defeats >= 70)) {
           signals.push({
             type: "green",
             tag: "Fattore Campo",
             title: `Segno 1 / 1X Favorito (${home})`,
             desc: `${home} fa ${h.ppg.toFixed(2)} PPG in casa contro ${a.ppg.toFixed(2)} PPG di ${away} fuori (${a.defeats}% sconfitte esterne).`
           });
-        } else if (a.ppg - h.ppg >= 0.40 && a.wins >= 40) {
+        } else if (a.ppg - h.ppg >= 0.30 && (a.wins >= 35 || h.defeats >= 70)) {
           signals.push({
             type: "green",
             tag: "Colpo Esterno",
             title: `Ospiti Favoriti: 2 o X2 (${away})`,
-            desc: `${away} ha un ottimo ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} debole in casa.`
+            desc: `${away} ha un miglior ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} in difficoltà in casa.`
           });
         } else {
           signals.push({
