@@ -453,21 +453,19 @@
       const homeForm8 = form8[homeTeam] || { pts: "-" };
       const awayForm8 = form8[awayTeam] || { pts: "-" };
 
-      // 3. Statistiche Casa vs Trasferta (lettura completa senza tagli!)
+      // 3. Statistiche Casa vs Trasferta
       const homeComp = extractComparisonBlock(lines, homeTeam);
       const awayComp = extractComparisonBlock(lines, awayTeam);
-
-      // Fallback sicuro dalla sezione "Teams scoring vs league average" se qualche valore Over/BTS mancasse
       fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
 
-      // 4. Corner e Over HT
+      // 4. Corner e Over HT (flessibile con spazi o a capo!)
       const cornerStats = extractCornerStats(lines);
       const htStats = extractHTStats(lines);
 
       // 5. Ultimi Risultati Specifici Casa e Trasferta
       const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
 
-      // 6. Trend SoccerStats
+      // 6. Trend SoccerStats (anche senza trattini davanti!)
       const trends = extractTrends(lines, homeTeam, awayTeam);
 
       // 7. Precedenti (H2H)
@@ -613,7 +611,6 @@
       const idx = lines.findIndex((l, i) => i >= searchStart && l.startsWith(teamName + " (") && l.includes("vs league average"));
       if (idx === -1) return data;
 
-      // Legge fino a "Goal times" o fino alla squadra successiva (fino a 80 righe)
       let endIdx = lines.length;
       for (let i = idx + 1; i < lines.length; i++) {
         if (lines[i] === "Goal times" || (i > idx + 5 && lines[i].includes("vs league average"))) {
@@ -690,11 +687,11 @@
     function extractCornerStats(lines) {
       const idx = lines.findIndex(l => l === "Corner statistics");
       if (idx === -1) return { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null };
-      const block = lines.slice(idx, idx + 30).join(" ");
+      const block = lines.slice(idx, idx + 45).join(" ");
 
-      const forMatch = block.match(/(\d+\.\d+)\d+\.\d+Avg Corners For\d+\.\d+(\d+\.\d+)/i);
-      const totMatch = block.match(/(\d+\.\d+)\d+\.\d+AVG Total \(F\+A\)\d+\.\d+(\d+\.\d+)/i);
-      const o85Match = block.match(/(\d+)%\d+%Total Over 8\.5\d+%(\d+)%/i);
+      const forMatch = block.match(/(\d+\.\d+)\s*\d+\.\d+\s*Avg Corners For\s*\d+\.\d+\s*(\d+\.\d+)/i);
+      const totMatch = block.match(/(\d+\.\d+)\s*\d+\.\d+\s*AVG Total \(F\+A\)\s*\d+\.\d+\s*(\d+\.\d+)/i);
+      const o85Match = block.match(/(\d+)%\s*\d+%\s*Total Over 8\.5\s*\d+%\s*(\d+)%/i);
 
       return {
         homeFor: forMatch ? parseFloat(forMatch[1]) : null,
@@ -709,8 +706,8 @@
     function extractHTStats(lines) {
       const idx = lines.findIndex(l => l === "Goal statistics");
       if (idx === -1) return { homeO05: null, awayO05: null };
-      const block = lines.slice(idx, idx + 45).join(" ");
-      const m = block.match(/(\d+)%\d+%GF\+GA > 0\.5 at HT\d+%(\d+)%/i);
+      const block = lines.slice(idx, idx + 65).join(" ");
+      const m = block.match(/(\d+)%\s*\d+%\s*GF\+GA > 0\.5 at HT\s*\d+%\s*(\d+)%/i);
       return {
         homeO05: m ? parseInt(m[1], 10) : null,
         awayO05: m ? parseInt(m[2], 10) : null
@@ -770,10 +767,35 @@
       });
     }
 
+    function translateTrend(text) {
+      return text
+        .replace(/have scored (\d+%) of their goals in the first half/i, "ha segnato il $1 dei propri gol nel 1° tempo")
+        .replace(/have scored (\d+%) of their goals in the second half/i, "ha segnato il $1 dei propri gol nel 2° tempo")
+        .replace(/have scored (\d+%) of their goals in the first 15 minutes/i, "ha segnato il $1 dei gol nei primi 15 minuti")
+        .replace(/have scored (\d+%) of their goals after the 75th minute/i, "ha segnato il $1 dei gol dopo il 75'")
+        .replace(/have lost their last (\d+) matches/i, "ha perso le ultime $1 partite")
+        .replace(/have won their last (\d+) matches/i, "ha vinto le ultime $1 partite")
+        .replace(/have lost (\d+%) of their (\d+) matches/i, "ha perso il $1 delle $2 partite giocate")
+        .replace(/have lost their (\d+) away matches/i, "ha perso tutte le $1 partite in trasferta")
+        .replace(/have failed to win in their last (\d+) matches/i, "non vince da $1 partite")
+        .replace(/have failed to score in their last (\d+) away matches/i, "non segna nelle ultime $1 trasferte")
+        .replace(/have failed to score in their last (\d+) matches/i, "non segna da $1 partite")
+        .replace(/failed to keep a clean sheet in (?:all|each) of their (\d+) matches/i, "ha sempre subito almeno 1 gol nelle $1 partite")
+        .replace(/have conceded the opening goal in (\d+%) of their (\d+) home matches/i, "ha subito il 1° gol nel $1 delle $2 gare interne")
+        .replace(/have conceded the opening goal in each of their (\d+) away matches/i, "ha subito il 1° gol in tutte le $1 trasferte")
+        .replace(/have scored the opening goal in (\d+%) of their (\d+) away matches/i, "ha segnato il 1° gol nel $1 delle $2 trasferte")
+        .replace(/team-scored-first rate is at (\d+%), which is (\d+%) (better|worse) than the league average of (\d+%)/i, "segna per prima nel $1 dei casi ($2 $3 rispetto alla media del $4)")
+        .replace(/team-conceded-first rate is at (\d+%), which is (\d+%) (better|worse) than the league average of (\d+%)/i, "subisce per prima nel $1 dei casi ($2 $3 rispetto alla media del $4)")
+        .replace(/is ranked at the bottom of the Away table/i, "è ultima nella classifica trasferte")
+        .replace(/is ranked at the bottom of the Offence table/i, "ha il peggior attacco del campionato")
+        .replace(/is ranked at the bottom of the Offence at Home table/i, "ha il peggior attacco casalingo")
+        .replace(/is ranked at the bottom of the Offence Away table/i, "ha il peggior attacco esterno")
+        .replace(/All of .*?'s points have been earned at home/i, "tutti i suoi punti sono stati conquistati solo in casa");
+    }
+
     function extractTrends(lines, homeTeam, awayTeam) {
       const home = [];
       const away = [];
-      // Trova l'ultima occorrenza della riga esatta "Trends" in fondo alla pagina
       let bottomTrendsIdx = -1;
       for (let i = lines.length - 1; i >= 0; i--) {
         if (lines[i] === "Trends") {
@@ -783,15 +805,15 @@
       }
 
       if (bottomTrendsIdx !== -1) {
-        let currentSide = "home";
+        let currentSide = null;
         for (let i = bottomTrendsIdx + 1; i < lines.length; i++) {
           const line = lines[i];
           if (line.toLowerCase() === homeTeam.toLowerCase()) { currentSide = "home"; continue; }
           if (line.toLowerCase() === awayTeam.toLowerCase()) { currentSide = "away"; continue; }
-          if (line.startsWith("- ")) {
-            const text = line.substring(2);
-            const isBad = /worse|lost|failed|conceded|bottom|low ranking/i.test(text) && !/better/i.test(text);
-            const item = { text, type: isBad ? "down" : "up" };
+          if (currentSide && line.length > 15) {
+            const clean = line.replace(/^-\s*/, "").trim();
+            const isBad = /worse|lost|failed|conceded|bottom|low ranking/i.test(clean) && !/better/i.test(clean);
+            const item = { text: translateTrend(clean), type: isBad ? "down" : "up" };
             if (currentSide === "away") away.push(item);
             else home.push(item);
           }
