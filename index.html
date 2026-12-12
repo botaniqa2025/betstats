@@ -48,7 +48,6 @@
     header h1 span { color: var(--accent); }
     header p { color: var(--muted); font-size: 0.88rem; }
 
-    /* Tabs */
     .tabs {
       display: flex;
       gap: 8px;
@@ -114,7 +113,6 @@
     }
     textarea:focus { border-color: var(--accent); }
 
-    /* Drop / Paste zone for screenshots */
     .paste-zone {
       border: 2px dashed var(--border);
       background: var(--bg);
@@ -137,8 +135,8 @@
     }
     .preview-thumb {
       position: relative;
-      width: 110px;
-      height: 75px;
+      width: 95px;
+      height: 70px;
       border-radius: 8px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -410,15 +408,15 @@
         <!-- MODALITÀ 2: SCREENSHOT PRE-MATCH (TUTTOCAMPO / DIRETTA) -->
         <div id="mode-screenshot" class="hidden">
           <div class="card">
-            <div class="card-title"><span>Incolla o carica 1–4 screenshot (Tuttocampo, Serie D, Diretta.it)</span></div>
+            <div class="card-title"><span>Carica o incolla fino a 10 screenshot (Tuttocampo, Serie D, Diretta.it)</span></div>
             <div class="paste-zone" id="prePasteZone" onclick="document.getElementById('preFileInput').click()">
-              <strong>Premi Ctrl+V (o Cmd+V) ovunque per incollare gli screenshot</strong>
-              <p>Oppure clicca qui per selezionare le immagini (classifica, ultimi risultati casa/trasferta, scontri diretti)</p>
+              <strong>Tocca qui per scegliere gli screenshot dalla galleria (o Ctrl+V su PC)</strong>
+              <p>Carica classifica generale, classifica casa/trasferta e ultimi incontri: l'app calcola da sola medie gol, Over, Gol e Multigol</p>
               <input type="file" id="preFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'pre')" />
             </div>
             <div class="preview-grid" id="prePreviews"></div>
             <div class="btn-row">
-              <button class="btn-primary" id="btnAnalyzePreImg" onclick="analyzePreScreenshots()">Analizza Screenshot Pre-Match</button>
+              <button class="btn-primary" id="btnAnalyzePreImg" onclick="analyzePreScreenshots()">Calcola Dati dagli Screenshot</button>
               <button class="btn-secondary" onclick="clearImages('pre')">Svuota Immagini</button>
             </div>
           </div>
@@ -427,9 +425,9 @@
         <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE) -->
         <div id="mode-live" class="hidden">
           <div class="card">
-            <div class="card-title"><span>Incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
+            <div class="card-title"><span>Carica o incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
             <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
-              <strong>Premi Ctrl+V (o Cmd+V) per incollare la schermata statistiche Live</strong>
+              <strong>Tocca qui per caricare lo screenshot Live (o Ctrl+V su PC)</strong>
               <p>Legge minuto, risultato, tiri totali, tiri in porta, attacchi pericolosi, corner e ti consiglia le giocate live</p>
               <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
             </div>
@@ -679,7 +677,6 @@
       document.getElementById("liveDashboard").classList.add("hidden");
     }
 
-    // Gestione Ctrl+V globale per screenshot nelle schede 2 e 3
     document.addEventListener("paste", (e) => {
       if (currentTab === "soccerstats") return;
       const items = e.clipboardData?.items;
@@ -701,10 +698,10 @@
         const reader = new FileReader();
         reader.onload = (ev) => {
           const dataUrl = ev.target.result;
-          if (target === "pre" && preImages.length < 5) {
+          if (target === "pre" && preImages.length < 10) {
             preImages.push(dataUrl);
             renderPreviews("pre");
-          } else if (target === "live" && liveImages.length < 3) {
+          } else if (target === "live" && liveImages.length < 4) {
             liveImages.push(dataUrl);
             renderPreviews("live");
           }
@@ -765,7 +762,7 @@
     }
 
     // ==========================================
-    // CHIAMATA GEMINI VISION PER SCREENSHOT
+    // CHIAMATA GEMINI VISION (gemini-3.5-flash-lite)
     // ==========================================
     async function callGeminiVision(imagesBase64, promptText) {
       const apiKey = localStorage.getItem("gemini_api_key");
@@ -801,75 +798,205 @@
     }
 
     // ==========================================
-    // MODALITÀ 2: ANALISI SCREENSHOT PRE-MATCH
+    // CALCOLO STATISTICO DAI RISULTATI ESTRATTI DAGLI SCREENSHOT
+    // ==========================================
+    function computeStatsFromMatches(matches, isHomeTeam, tableStats) {
+      const n = matches.length;
+      const gp = (tableStats && tableStats.gp > 0) ? tableStats.gp : n;
+
+      // Medie gol e punti dalla classifica specifica (Casa per squadra casa, Trasferta per ospite) se presente, altrimenti dai match
+      let gf = null, ga = null, ppg = null;
+      if (tableStats && tableStats.gp > 0 && tableStats.gf != null && tableStats.ga != null) {
+        gf = tableStats.gf / tableStats.gp;
+        ga = tableStats.ga / tableStats.gp;
+        ppg = tableStats.pts != null ? (tableStats.pts / tableStats.gp) : null;
+      } else if (n > 0) {
+        let totF = 0, totA = 0, pts = 0;
+        matches.forEach(m => {
+          const teamGoals = isHomeTeam ? m.homeGoals : m.awayGoals;
+          const oppGoals = isHomeTeam ? m.awayGoals : m.homeGoals;
+          totF += teamGoals;
+          totA += oppGoals;
+          if (teamGoals > oppGoals) pts += 3;
+          else if (teamGoals === oppGoals) pts += 1;
+        });
+        gf = totF / n;
+        ga = totA / n;
+        ppg = pts / n;
+      }
+
+      if (n === 0) {
+        return {
+          comp: { ppg, wins: null, draws: null, defeats: null, gf, ga, totGoals: (gf != null && ga != null) ? gf + ga : null, cleanSheet: null, failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null },
+          mg: { m01: null, m23: null, m24: null, m4p: null }
+        };
+      }
+
+      let wins = 0, draws = 0, defeats = 0, cs = 0, fts = 0;
+      let o15 = 0, o25 = 0, o35 = 0, bts = 0;
+      let m01 = 0, m23 = 0, m24 = 0, m4p = 0;
+
+      matches.forEach(m => {
+        const tg = isHomeTeam ? m.homeGoals : m.awayGoals;
+        const og = isHomeTeam ? m.awayGoals : m.homeGoals;
+        const tot = tg + og;
+
+        if (tg > og) wins++;
+        else if (tg === og) draws++;
+        else defeats++;
+
+        if (og === 0) cs++;
+        if (tg === 0) fts++;
+        if (tot >= 2) o15++;
+        if (tot >= 3) o25++;
+        if (tot >= 4) o35++;
+        if (tg >= 1 && og >= 1) bts++;
+
+        if (tot <= 1) m01++;
+        if (tot === 2 || tot === 3) m23++;
+        if (tot >= 2 && tot <= 4) m24++;
+        if (tot >= 4) m4p++;
+      });
+
+      const pct = (c) => Math.round((c / n) * 100);
+
+      return {
+        comp: {
+          ppg,
+          wins: pct(wins),
+          draws: pct(draws),
+          defeats: pct(defeats),
+          gf,
+          ga,
+          totGoals: (gf != null && ga != null) ? gf + ga : null,
+          cleanSheet: pct(cs),
+          failedScore: pct(fts),
+          scoredFirst: null,
+          o15: pct(o15),
+          o25: pct(o25),
+          o35: pct(o35),
+          bts: pct(bts)
+        },
+        mg: {
+          m01: pct(m01),
+          m23: pct(m23),
+          m24: pct(m24),
+          m4p: pct(m4p)
+        }
+      };
+    }
+
+    // ==========================================
+    // MODALITÀ 2: ANALISI SCREENSHOT PRE-MATCH (DIRETTA / TUTTOCAMPO)
     // ==========================================
     async function analyzePreScreenshots() {
       if (!preImages.length) {
-        alert("Incolla almeno uno screenshot (Ctrl+V) prima di avviare l'analisi.");
+        alert("Carica o incolla almeno uno screenshot prima di avviare l'analisi.");
         return;
       }
       const btn = document.getElementById("btnAnalyzePreImg");
       btn.disabled = true;
-      btn.textContent = "Lettura screenshot in corso...";
+      btn.textContent = "Lettura e calcolo dati in corso...";
 
-      const prompt = `Analizza questi screenshot di calcio (es. Tuttocampo, Diretta.it, classifica, ultimi risultati) ed estrai i dati per la partita principale visibile. Se un dato non è presente negli screenshot, restituisci null.
-Restituisci SOLO un oggetto JSON con questa struttura esatta:
+      const prompt = `Analizza attentamente TUTTI questi screenshot di calcio (es. Diretta.it, Tuttocampo) per la partita in programma.
+Estrai i dati grezzi visibili nelle immagini (classifica generale, classifica casa/trasferta con colonna R gol fatti:subiti, e i singoli risultati degli incontri):
+1. Identifica la squadra di CASA (homeTeam) e quella in TRASFERTA (awayTeam) e la data/ora.
+2. Dalle classifiche visibili: estrai posizione, partite giocate (PG), gol fatti (prima cifra di R), gol subiti (seconda cifra di R) e punti (P) sia nella classifica GENERALE sia in quella CASA (per homeTeam) e TRASFERTA (per awayTeam).
+3. Dalle liste "Ultimi Incontri": estrai separatamente le partite giocate IN CASA da homeTeam (es. screenshot con filtro "CASA" attivo) e le partite giocate IN TRASFERTA da awayTeam (es. screenshot con filtro "FUORI" attivo). Se ci sono solo incontri totali, usa quelli.
+4. Estrai anche gli eventuali scontri diretti (Testa a Testa).
+
+Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se un dato non appare in nessuno screenshot):
 {
-  "homeTeam": "Nome Squadra Casa",
-  "awayTeam": "Nome Squadra Trasferta",
-  "matchDate": "Data o Orario se visibile, altrimenti 'Pre-Match'",
-  "homeRank": { "pos": 1, "gp": 15, "pts": 30 },
-  "awayRank": { "pos": 5, "gp": 15, "pts": 22 },
-  "homeComp": {
-    "ppg": 2.0, "wins": 60, "draws": 20, "defeats": 20,
-    "gf": 1.8, "ga": 0.9, "totGoals": 2.7,
-    "cleanSheet": 40, "failedScore": 15, "scoredFirst": null,
-    "o15": 80, "o25": 55, "o35": 30, "bts": 50
-  },
-  "awayComp": {
-    "ppg": 1.2, "wins": 30, "draws": 30, "defeats": 40,
-    "gf": 1.1, "ga": 1.4, "totGoals": 2.5,
-    "cleanSheet": 25, "failedScore": 35, "scoredFirst": null,
-    "o15": 70, "o25": 45, "o35": 20, "bts": 45
-  },
-  "recentHome": [
-    { "text": "Squadra Casa - Avversario", "score": "2:1", "res": "V" }
+  "homeTeam": "Gravina",
+  "awayTeam": "Manfredonia",
+  "matchDate": "13.12.2026 14:30",
+  "generalRankHome": { "pos": 7, "gp": 15, "gf": 23, "ga": 20, "pts": 24 },
+  "generalRankAway": { "pos": 10, "gp": 15, "gf": 19, "ga": 19, "pts": 22 },
+  "homeTableStats": { "pos": 6, "gp": 7, "gf": 15, "ga": 8, "pts": 15 },
+  "awayTableStats": { "pos": 10, "gp": 8, "gf": 7, "ga": 11, "pts": 9 },
+  "homeMatches": [
+    { "homeName": "Gravina", "awayName": "Melfi", "homeGoals": 1, "awayGoals": 1 }
   ],
-  "recentAway": [
-    { "text": "Avversario - Squadra Trasferta", "score": "1:1", "res": "N" }
+  "awayMatches": [
+    { "homeName": "Brindisi", "awayName": "Manfredonia", "homeGoals": 0, "awayGoals": 0 }
   ],
-  "trendsHome": ["Nota sintetica in italiano ricavata dagli screenshot"],
-  "trendsAway": ["Nota sintetica in italiano ricavata dagli screenshot"]
+  "h2hMatches": [
+    { "homeName": "Manfredonia", "awayName": "Gravina", "homeGoals": 1, "awayGoals": 2 }
+  ]
 }`;
 
       try {
-        const data = await callGeminiVision(preImages, prompt);
+        const d = await callGeminiVision(preImages, prompt);
+        const homeTeam = d.homeTeam || "Squadra Casa";
+        const awayTeam = d.awayTeam || "Squadra Trasferta";
+
+        const homeMatchesRaw = d.homeMatches || [];
+        const awayMatchesRaw = d.awayMatches || [];
+
+        const homeCalc = computeStatsFromMatches(homeMatchesRaw, true, d.homeTableStats);
+        const awayCalc = computeStatsFromMatches(awayMatchesRaw, false, d.awayTableStats);
+
+        const recentHomeList = homeMatchesRaw.map(m => ({
+          text: `${m.homeName} - ${m.awayName}`,
+          score: `${m.homeGoals}:${m.awayGoals}`,
+          res: m.homeGoals > m.awayGoals ? "V" : (m.homeGoals === m.awayGoals ? "N" : "P")
+        }));
+
+        const recentAwayList = awayMatchesRaw.map(m => ({
+          text: `${m.homeName} - ${m.awayName}`,
+          score: `${m.homeGoals}:${m.awayGoals}`,
+          res: m.awayGoals > m.homeGoals ? "V" : (m.homeGoals === m.awayGoals ? "N" : "P")
+        }));
+
+        let h2hText = "Nessun precedente visibile negli screenshot";
+        if (d.h2hMatches && d.h2hMatches.length) {
+          h2hText = d.h2hMatches.map(m => `${m.homeName}-${m.awayName} ${m.homeGoals}-${m.awayGoals}`).join("  |  ");
+        }
+
+        const homeTrends = [];
+        if (d.homeTableStats && d.homeTableStats.gp) {
+          homeTrends.push({ text: `${d.homeTableStats.pos}° nella classifica Casa (${d.homeTableStats.pts} pt in ${d.homeTableStats.gp} gare, ${d.homeTableStats.gf}:${d.homeTableStats.ga} gol)`, type: "up" });
+        }
+        if (homeCalc.comp.o15 != null) {
+          homeTrends.push({ text: `Over 1.5 nel ${homeCalc.comp.o15}% e Gol (BTS) nel ${homeCalc.comp.bts}% delle gare analizzate`, type: homeCalc.comp.o15 >= 60 ? "up" : "down" });
+        }
+
+        const awayTrends = [];
+        if (d.awayTableStats && d.awayTableStats.gp) {
+          awayTrends.push({ text: `${d.awayTableStats.pos}° nella classifica Trasferta (${d.awayTableStats.pts} pt in ${d.awayTableStats.gp} gare, ${d.awayTableStats.gf}:${d.awayTableStats.ga} gol)`, type: "up" });
+        }
+        if (awayCalc.comp.o15 != null) {
+          awayTrends.push({ text: `Over 1.5 nel ${awayCalc.comp.o15}% e Gol (BTS) nel ${awayCalc.comp.bts}% delle gare analizzate`, type: awayCalc.comp.o15 >= 60 ? "up" : "down" });
+        }
+
         renderUnifiedPreMatchDashboard({
-          homeTeam: data.homeTeam || "Squadra Casa",
-          awayTeam: data.awayTeam || "Squadra Trasferta",
-          matchDateStr: data.matchDate || "Da Screenshot",
-          homeRank: data.homeRank || { pos: "-", gp: "-", pts: "-" },
-          awayRank: data.awayRank || { pos: "-", gp: "-", pts: "-" },
+          homeTeam,
+          awayTeam,
+          matchDateStr: d.matchDate || "Da Screenshot",
+          homeRank: d.generalRankHome || { pos: "-", gp: "-", pts: "-" },
+          awayRank: d.generalRankAway || { pos: "-", gp: "-", pts: "-" },
           homeForm8: { pts: "-" },
           awayForm8: { pts: "-" },
-          homeComp: data.homeComp || {},
-          awayComp: data.awayComp || {},
+          homeComp: homeCalc.comp,
+          awayComp: awayCalc.comp,
           htData: null,
-          mgStats: { home01: null, away01: null, home23: null, away23: null, home24: null, away24: null, home4p: null, away4p: null },
+          mgStats: {
+            home01: homeCalc.mg.m01, away01: awayCalc.mg.m01,
+            home23: homeCalc.mg.m23, away23: awayCalc.mg.m23,
+            home24: homeCalc.mg.m24, away24: awayCalc.mg.m24,
+            home4p: homeCalc.mg.m4p, away4p: awayCalc.mg.m4p
+          },
           halfStats: { home1H: null, away1H: null, home2H: null, away2H: null },
           cornerStats: { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null },
-          recentMatches: { home: data.recentHome || [], away: data.recentAway || [] },
-          trends: {
-            home: (data.trendsHome || []).map(t => ({ text: t, type: "up" })),
-            away: (data.trendsAway || []).map(t => ({ text: t, type: "up" }))
-          },
-          h2hSummary: "Dati estratti dagli screenshot caricati"
+          recentMatches: { home: recentHomeList, away: recentAwayList },
+          trends: { home: homeTrends, away: awayTrends },
+          h2hSummary: h2hText
         });
       } catch (e) {
         alert(e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analizza Screenshot Pre-Match";
+        btn.textContent = "Calcola Dati dagli Screenshot";
       }
     }
 
@@ -878,7 +1005,7 @@ Restituisci SOLO un oggetto JSON con questa struttura esatta:
     // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
-        alert("Incolla prima lo screenshot della partita live (Ctrl+V).");
+        alert("Carica o incolla prima lo screenshot della partita live.");
         return;
       }
       const btn = document.getElementById("btnAnalyzeLiveImg");
@@ -1091,7 +1218,6 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         }
       ]);
 
-      // Tabella 1° Tempo (HT)
       const htCard = document.getElementById("htSectionCard");
       if (htData) {
         htCard.classList.remove("hidden");
@@ -1142,7 +1268,6 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         htCard.classList.add("hidden");
       }
 
-      // Tabella Principale
       const metrics = [
         { label: "Media Punti a Partita (PPG)", h: homeComp.ppg, a: awayComp.ppg, isPct: false },
         { label: "% Vittorie", h: homeComp.wins, a: awayComp.wins, isPct: true },
@@ -1269,8 +1394,8 @@ Restituisci SOLO un oggetto JSON con questa struttura:
       const pMg13 = Math.min(96, pMg01 + pMg23);
       const pMg25 = Math.min(96, Math.round((pO15 + pU35) / 2) + 8);
 
-      const pHtO05 = (ht && ht.homeO05 != null && ht.awayO05 != null) ? Math.round((ht.homeO05 + ht.awayO05) / 2) : 65;
-      const pHtO15 = (ht && ht.homeO15 != null && ht.awayO15 != null) ? Math.round((ht.homeO15 + ht.awayO15) / 2) : 30;
+      const pHtO05 = (ht && ht.homeO05 != null && ht.awayO05 != null) ? Math.round((ht.homeO05 + ht.awayO05) / 2) : null;
+      const pHtO15 = (ht && ht.homeO15 != null && ht.awayO15 != null) ? Math.round((ht.homeO15 + ht.awayO15) / 2) : null;
       const p1HT = (ht && ht.homeLeadHT != null && ht.awayTrailHT != null) ? Math.round((ht.homeLeadHT + ht.awayTrailHT) / 2) : null;
       const pXHT = (ht && ht.homeDrawHT != null && ht.awayDrawHT != null) ? Math.round((ht.homeDrawHT + ht.awayDrawHT) / 2) : null;
       const p2HT = (ht && ht.homeTrailHT != null && ht.awayLeadHT != null) ? Math.round((ht.homeTrailHT + ht.awayLeadHT) / 2) : null;
@@ -1305,11 +1430,11 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         { name: `Over 2.5 Gol`, cat: "Under / Over", prob: pO25 },
         { name: `Under 2.5 Gol`, cat: "Under / Over", prob: pU25 },
         { name: `Over 3.5 Gol`, cat: "Under / Over", prob: pO35 },
-        { name: `Under 3.5 Gol`, cat: "Under / Over", prob: pU35 },
-        { name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO05 },
-        { name: `Over 1.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO15 }
+        { name: `Under 3.5 Gol`, cat: "Under / Over", prob: pU35 }
       ];
 
+      if (pHtO05 != null) allBets.push({ name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO05 });
+      if (pHtO15 != null) allBets.push({ name: `Over 1.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO15 });
       if (p1HT != null) allBets.push({ name: `1 1° Tempo (${home} avanti HT)`, cat: "1° Tempo (HT)", prob: p1HT });
       if (pXHT != null) allBets.push({ name: `X 1° Tempo (Pareggio HT)`, cat: "1° Tempo (HT)", prob: pXHT });
       if (p2HT != null) allBets.push({ name: `2 1° Tempo (${away} avanti HT)`, cat: "1° Tempo (HT)", prob: p2HT });
@@ -1576,7 +1701,6 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         if (aTrail) res.awayTrailHT = parseInt(aTrail[1], 10);
       }
 
-      // Gol 0-15' (Home vs Away)
       const gtIdx = lines.findIndex(l => l === "Goal times");
       if (gtIdx !== -1) {
         const slice = lines.slice(gtIdx, gtIdx + 120);
