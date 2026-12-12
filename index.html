@@ -416,22 +416,15 @@
       inp.value = inp.value ? inp.value + " + " + val : val;
     }
 
-    function parseNumber(str) {
-      if (!str) return null;
-      const m = str.match(/-?\d+(\.\d+)?/);
-      return m ? parseFloat(m[0]) : null;
-    }
-
     function analyzeData() {
       const raw = document.getElementById("rawInput").value;
       if (!raw || raw.trim().length < 50) return;
 
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-      // 1. Estrazione Nomi Squadre (cerca "(most recent first)" o "Squadra A vs Squadra B")
+      // 1. Nomi Squadre
       let homeTeam = "Squadra Casa";
       let awayTeam = "Squadra Trasferta";
-
       const latestIdx = lines.findIndex(l => l.includes("(most recent first)"));
       if (latestIdx !== -1 && lines[latestIdx + 1] && lines[latestIdx + 2]) {
         homeTeam = lines[latestIdx + 1];
@@ -445,7 +438,7 @@
         }
       }
 
-      // Data partita (cerca la riga con orario tipo "Sat 12 Dec 2026 at 16:00")
+      // Data partita
       let matchDateStr = "VS";
       const dateLine = lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+.*at\s+\d{2}:\d{2}/i.test(l))
                     || lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+\s+[A-Za-z]{3}/i.test(l));
@@ -460,14 +453,13 @@
       const homeForm8 = form8[homeTeam] || { pts: "-" };
       const awayForm8 = form8[awayTeam] || { pts: "-" };
 
-      // 3. Statistiche Casa vs Trasferta ("Comparison with league average")
+      // 3. Statistiche Casa vs Trasferta (gestisce righe attaccate di Chrome!)
       const homeComp = extractComparisonBlock(lines, homeTeam);
       const awayComp = extractComparisonBlock(lines, awayTeam);
 
-      // 4. Corner e Over HT
+      // 4. Corner e Over HT (gestisce righe attaccate di Chrome!)
       const cornerStats = extractCornerStats(lines);
-      const htOver05Home = extractPairMetric(lines, "GF+GA > 0.5 at HT", 0);
-      const htOver05Away = extractPairMetric(lines, "GF+GA > 0.5 at HT", 1);
+      const htStats = extractHTStats(lines);
 
       // 5. Ultimi Risultati Specifici Casa e Trasferta
       const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
@@ -553,8 +545,8 @@
         </tr>
         <tr>
           <td>Over 0.5 Gol nel 1° Tempo</td>
-          <td>${formatVal(htOver05Home, true)}</td>
-          <td>${formatVal(htOver05Away, true)}</td>
+          <td>${formatVal(htStats.homeO05, true)}</td>
+          <td>${formatVal(htStats.awayO05, true)}</td>
         </tr>
         <tr>
           <td>Precedenti Diretti (Storico Divisione)</td>
@@ -562,22 +554,18 @@
         </tr>
       `;
 
-      // Popola Ultime Partite Casa / Trasferta
       renderRecentList("homeRecentList", recentMatches.home);
       renderRecentList("awayRecentList", recentMatches.away);
-
-      // Popola Trend
       renderTrends("homeTrendsList", trends.home);
       renderTrends("awayTrendsList", trends.away);
 
-      // Genera Consigli & Semafori
       generateSignals(homeTeam, awayTeam, homeComp, awayComp, cornerStats, homeRank, awayRank, homeForm8, awayForm8);
 
       document.getElementById("dashboard").classList.remove("hidden");
     }
 
     function formatVal(val, isPct, invert = false) {
-      if (val === "-" || val === null || val === undefined) return "-";
+      if (val === "-" || val === null || val === undefined || isNaN(val)) return "-";
       if (!isPct) return `<strong>${val.toFixed(2)}</strong>`;
       let cls = "pill-mid";
       if (!invert) {
@@ -594,16 +582,19 @@
       const result = {};
       const start = lines.findIndex(l => l === startMarker);
       if (start === -1) return result;
+      let block = "";
       for (let i = start + 1; i < lines.length; i++) {
         if (lines[i].startsWith(endMarker)) break;
-        const m = lines[i].match(/^([A-Za-z0-9\s.'-]+?)(\d{1,2})(\d{1,3})$/);
-        if (m && m[1] !== "GPPts") {
-          const team = m[1].trim();
-          result[team] = {
-            pos: Object.keys(result).length + 1,
-            gp: m[2],
-            pts: m[3]
-          };
+        if (lines[i] !== "GPPts") block += lines[i] + "\n";
+      }
+      // Gestisce sia righe separate che righe attaccate tipo "Arsenal1431"
+      const regex = /([A-Za-z][A-Za-z\s.'-]+?)(\d{1,2})(\d{2,3})(?=\s|$|[A-Z])/g;
+      let m;
+      let pos = 1;
+      while ((m = regex.exec(block)) !== null) {
+        const team = m[1].trim();
+        if (team.length > 2) {
+          result[team] = { pos: pos++, gp: m[2], pts: m[3] };
         }
       }
       return result;
@@ -615,57 +606,73 @@
         gf: null, ga: null, totGoals: null, cleanSheet: null,
         failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null
       };
-      // Cerca la sezione "Comparison with league average" e poi il blocco della squadra
       const compStart = lines.findIndex(l => l === "Comparison with league average");
       const searchStart = compStart !== -1 ? compStart : 0;
       const idx = lines.findIndex((l, i) => i >= searchStart && l.startsWith(teamName + " (") && l.includes("vs league average"));
       if (idx === -1) return data;
 
-      const slice = lines.slice(idx, idx + 85);
-      const getVal = (label) => {
-        const i = slice.findIndex(l => l.toLowerCase() === label.toLowerCase());
-        return i !== -1 ? parseNumber(slice[i + 1]) : null;
+      // Unisce il blocco in un'unica stringa per leggere valori anche se attaccati (es. "points per game1.331.56")
+      const block = lines.slice(idx, idx + 45).join(" ");
+
+      const getFloat = (label) => {
+        const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+\\.\\d+)", "i");
+        const m = block.match(re);
+        return m ? parseFloat(m[1]) : null;
       };
 
-      data.ppg = getVal("points per game");
-      data.wins = getVal("% Wins");
-      data.draws = getVal("% Draws");
-      data.defeats = getVal("% Defeats");
-      data.gf = getVal("Goals scored per game");
-      data.ga = getVal("Goals conceded per game");
-      data.cleanSheet = getVal("% Clean sheets");
-      data.failedScore = getVal("% Failed To Score");
-      data.scoredFirst = getVal("Team scored first");
-      data.totGoals = getVal("Total goals per game");
-      data.o15 = getVal("% over 1.5 goals");
-      data.o25 = getVal("% over 2.5 goals");
-      data.o35 = getVal("% over 3.5 goals");
-      data.bts = getVal("both teams scored");
+      const getPct = (label) => {
+        const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)%", "i");
+        const m = block.match(re);
+        return m ? parseInt(m[1], 10) : null;
+      };
+
+      data.ppg = getFloat("points per game");
+      data.wins = getPct("% Wins");
+      data.draws = getPct("% Draws");
+      data.defeats = getPct("% Defeats");
+      data.gf = getFloat("Goals scored per game");
+      data.ga = getFloat("Goals conceded per game");
+      data.cleanSheet = getPct("% Clean sheets");
+      data.failedScore = getPct("% Failed To Score");
+      data.scoredFirst = getPct("Team scored first");
+      data.totGoals = getFloat("Total goals per game");
+      data.o15 = getPct("% over 1.5 goals");
+      data.o25 = getPct("% over 2.5 goals");
+      data.o35 = getPct("% over 3.5 goals");
+      data.bts = getPct("both teams scored");
       return data;
     }
 
     function extractCornerStats(lines) {
       const idx = lines.findIndex(l => l === "Corner statistics");
       if (idx === -1) return { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null };
-      const slice = lines.slice(idx, idx + 45);
-      const getPair = (label) => {
-        const i = slice.findIndex(l => l === label);
-        if (i === -1) return [null, null];
-        return [parseNumber(slice[i - 2]), parseNumber(slice[i + 2])];
+      const block = lines.slice(idx, idx + 25).join(" ");
+
+      // Formato Chrome: "2.503.36Avg Corners For5.295.00" -> prima cifra = Casa (home), ultima cifra = Trasferta (away)
+      const forMatch = block.match(/(\d+\.\d+)\d+\.\d+Avg Corners For\d+\.\d+(\d+\.\d+)/i);
+      const totMatch = block.match(/(\d+\.\d+)\d+\.\d+AVG Total \(F\+A\)\d+\.\d+(\d+\.\d+)/i);
+      const o85Match = block.match(/(\d+)%\d+%Total Over 8\.5\d+%(\d+)%/i);
+
+      return {
+        homeFor: forMatch ? parseFloat(forMatch[1]) : null,
+        awayFor: forMatch ? parseFloat(forMatch[2]) : null,
+        homeTot: totMatch ? parseFloat(totMatch[1]) : null,
+        awayTot: totMatch ? parseFloat(totMatch[2]) : null,
+        homeO85: o85Match ? parseInt(o85Match[1], 10) : null,
+        awayO85: o85Match ? parseInt(o85Match[2], 10) : null
       };
-      const [homeFor, awayFor] = getPair("Avg Corners For");
-      const [homeTot, awayTot] = getPair("AVG Total (F+A)");
-      const [homeO85, awayO85] = getPair("Total Over 8.5");
-      return { homeFor, awayFor, homeTot, awayTot, homeO85, awayO85 };
     }
 
-    function extractPairMetric(lines, label, side) {
+    function extractHTStats(lines) {
       const idx = lines.findIndex(l => l === "Goal statistics");
-      if (idx === -1) return null;
-      const slice = lines.slice(idx, idx + 60);
-      const i = slice.findIndex(l => l === label);
-      if (i === -1) return null;
-      return side === 0 ? parseNumber(slice[i - 2]) : parseNumber(slice[i + 2]);
+      if (idx === -1) return { homeO05: null, awayO05: null };
+      const block = lines.slice(idx, idx + 35).join(" ");
+      // Formato Chrome: "83%93%GF+GA > 0.5 at HT71%50%" -> 83% è Casa (Home), 50% è Trasferta (Away)
+      const m = block.match(/(\d+)%\d+%GF\+GA > 0\.5 at HT\d+%(\d+)%/i);
+      return {
+        homeO05: m ? parseInt(m[1], 10) : null,
+        awayO05: m ? parseInt(m[2], 10) : null
+      };
     }
 
     function extractRecentHomeAway(lines, homeTeam, awayTeam) {
@@ -675,26 +682,31 @@
       const end = lines.findIndex((l, i) => i > start && l === "Points");
       if (start === -1 || end === -1) return { home, away };
 
-      const block = lines.slice(start, end).join(" ");
-      const regex = /([A-Za-z\s.'-]+?)\s*(\d+:\d+)\s*([A-Za-z\s.'-]+?)(?=\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|$)/g;
-      let match;
-      while ((match = regex.exec(block)) !== null) {
-        const left = match[1].replace(/^-\s*\d+\s+[A-Za-z]+/, "").replace(/^-/, "").trim();
-        const score = match[2];
-        const right = match[3].trim();
+      const block = lines.slice(start + 4, end).join(" ");
+      const hCode = homeTeam.substring(0, 3).toUpperCase();
+      const aCode = awayTeam.substring(0, 3).toUpperCase();
+
+      // Estrae partite in casa: es. "IPSAston Villa - 2:2"
+      const homeRe = new RegExp(hCode + "([A-Za-z\\s.'-]+?)\\s*-?\\s*(\\d+:\\d+)", "g");
+      let m;
+      while ((m = homeRe.exec(block)) !== null) {
+        const opp = m[1].trim();
+        const score = m[2];
         const [g1, g2] = score.split(":").map(Number);
-
-        const hCode = homeTeam.substring(0, 3).toUpperCase();
-        const aCode = awayTeam.substring(0, 3).toUpperCase();
-
-        if (left.includes(hCode) || left.includes(homeTeam)) {
-          const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
-          home.push({ text: `${homeTeam} - ${right.replace(hCode, "").trim()}`, score, res });
-        } else if (right.includes(aCode) || right.includes(awayTeam)) {
-          const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
-          away.push({ text: `${left.replace(aCode, "").trim()} - ${awayTeam}`, score, res });
-        }
+        const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
+        home.push({ text: `${homeTeam} - ${opp}`, score, res });
       }
+
+      // Estrae partite in trasferta: es. "0:1Brighton - NEW"
+      const awayRe = new RegExp("(\\d+:\\d+)([A-Za-z\\s.'-]+?)\\s*-\\s*" + aCode, "g");
+      while ((m = awayRe.exec(block)) !== null) {
+        const score = m[1];
+        const opp = m[2].trim();
+        const [g1, g2] = score.split(":").map(Number);
+        const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
+        away.push({ text: `${opp} - ${awayTeam}`, score, res });
+      }
+
       return { home: home.slice(0, 5), away: away.slice(0, 5) };
     }
 
@@ -721,27 +733,24 @@
     function extractTrends(lines, homeTeam, awayTeam) {
       const home = [];
       const away = [];
-      const upIdx = lines.findIndex(l => l.includes("Up trends"));
-      if (upIdx === -1) return { home, away };
-
-      // Trova l'inizio del blocco della seconda squadra vicino ai trend
-      const awayTrendStart = lines.findIndex((l, i) => i > upIdx && l === awayTeam);
-      const endTrends = lines.findIndex((l, i) => i > upIdx && l.startsWith("GPWDL"));
-      if (endTrends === -1) return { home, away };
-
-      let mode = "up";
-      for (let i = upIdx; i < endTrends; i++) {
-        const line = lines[i];
-        if (line.includes("Up trends")) { mode = "up"; continue; }
-        if (line.includes("Down trends")) { mode = "down"; continue; }
-        if (line.includes("Points of Interest")) { mode = "info"; continue; }
-        if (line.startsWith("- ")) {
-          const item = { text: line.substring(2), type: mode };
-          if (awayTrendStart !== -1 && i > awayTrendStart) away.push(item);
-          else home.push(item);
+      // Cerca la sezione "Trends" in fondo alla pagina (sempre presente e pulita!)
+      const bottomTrendsIdx = lines.findIndex((l, i) => i > 30 && l === "Trends");
+      if (bottomTrendsIdx !== -1) {
+        let currentSide = "home";
+        for (let i = bottomTrendsIdx + 1; i < lines.length; i++) {
+          const line = lines[i];
+          if (line === homeTeam) { currentSide = "home"; continue; }
+          if (line === awayTeam) { currentSide = "away"; continue; }
+          if (line.startsWith("- ")) {
+            const text = line.substring(2);
+            const isBad = /worse|lost|failed|conceded/i.test(text) && !/better/i.test(text);
+            const item = { text, type: isBad ? "down" : "up" };
+            if (currentSide === "away") away.push(item);
+            else home.push(item);
+          }
         }
       }
-      return { home, away };
+      return { home: home.slice(0, 6), away: away.slice(0, 6) };
     }
 
     function renderTrends(elId, list) {
@@ -836,7 +845,7 @@
             type: "green",
             tag: "Segnale Gol (BTS)",
             title: `Entrambe a Segno Probabile (${Math.round(avgBts)}%)`,
-            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne (0 clean sheet!) e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
+            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne (${h.cleanSheet}% clean sheet) e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
           });
         } else if (avgBts <= 40 || h.failedScore >= 40 || a.failedScore >= 40) {
           signals.push({
