@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BetStats Pro — Analizzatore Schedine & Tabella Probabilità Sisal</title>
+  <title>BetStats Pro — SoccerStats, Screenshot & Live Scanner</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -32,7 +32,7 @@
       padding: 20px;
     }
 
-    .container { max-width: 1320px; margin: 0 auto; }
+    .container { max-width: 1340px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -40,13 +40,38 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
     header h1 { font-size: 1.45rem; font-weight: 800; color: #fff; }
     header h1 span { color: var(--accent); }
-    header p { color: var(--muted); font-size: 0.9rem; }
+    header p { color: var(--muted); font-size: 0.88rem; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: #fff; border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
 
     .grid-main {
       display: grid;
@@ -72,11 +97,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     textarea {
       width: 100%;
-      height: 105px;
+      height: 100px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -88,7 +114,48 @@
     }
     textarea:focus { border-color: var(--accent); }
 
-    .btn-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    /* Drop / Paste zone for screenshots */
+    .paste-zone {
+      border: 2px dashed var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .paste-zone:hover, .paste-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .paste-zone p { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+    .preview-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .preview-thumb {
+      position: relative;
+      width: 110px;
+      height: 75px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .preview-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-thumb button {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      background: rgba(15,23,42,0.85);
+      color: var(--red);
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+    }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
 
     button {
       cursor: pointer;
@@ -99,6 +166,7 @@
       font-size: 0.9rem;
     }
     button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #0f172a; }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-green { background: var(--green); color: #06281e; }
@@ -143,7 +211,7 @@
 
     .signals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
       gap: 12px;
     }
     .signal-box {
@@ -203,7 +271,6 @@
     .pill-mid { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,158,11,0.35); }
     .pill-low { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.35); }
 
-    /* Tabella Finale Tutti i Mercati */
     .odds-table tr { cursor: pointer; transition: background 0.15s; }
     .odds-table tr:hover { background: rgba(56, 189, 248, 0.08); }
     .cat-badge {
@@ -216,19 +283,8 @@
       color: var(--muted);
       text-transform: uppercase;
     }
-    .prob-bar-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .prob-bar {
-      width: 70px;
-      height: 7px;
-      background: var(--bg);
-      border-radius: 99px;
-      overflow: hidden;
-    }
+    .prob-bar-wrap { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .prob-bar { width: 70px; height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
     .prob-fill { height: 100%; border-radius: 99px; }
 
     .form-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -268,7 +324,7 @@
     .trend-list li.down { border-left-color: var(--red); }
 
     .note-box { position: sticky; top: 20px; }
-    input[type="text"] {
+    input[type="text"], input[type="password"] {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -279,7 +335,7 @@
       margin-bottom: 12px;
       outline: none;
     }
-    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]:focus, input[type="password"]:focus { border-color: var(--accent); }
 
     .saved-item {
       background: var(--bg);
@@ -295,7 +351,26 @@
     .saved-match { font-size: 0.85rem; font-weight: 700; color: #fff; }
     .saved-pick { font-size: 0.82rem; color: var(--green); font-weight: 700; margin-top: 2px; }
 
-    .hidden { display: none; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 460px;
+      width: 100%;
+    }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -303,26 +378,94 @@
     <header>
       <div>
         <h1>BetStats <span>Pro</span></h1>
-        <p>Analisi completa Casa/Trasferta, Combo, Segna Casa/Ospite, Multigoal e Tabella Probabilità Sisal</p>
+        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner Bet365</p>
+      </div>
+      <div>
+        <button class="btn-secondary" onclick="openApiModal()">⚙️ API Key Gemini (<span id="apiStatusBadge">Non impostata</span>)</button>
       </div>
     </header>
+
+    <!-- NAVIGAZIONE MODALITÀ -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtn-soccerstats" onclick="switchTab('soccerstats')">1. SoccerStats (Testo + 1° Tempo)</button>
+      <button class="tab-btn" id="tabBtn-screenshot" onclick="switchTab('screenshot')">2. Screenshot Pre-Match (Tuttocampo / Diretta)</button>
+      <button class="tab-btn" id="tabBtn-live" onclick="switchTab('live')">3. Live Scanner (Screenshot Bet365 / Diretta)</button>
+    </div>
 
     <div class="grid-main">
       <!-- COLONNA SINISTRA -->
       <div>
-        <div class="card">
-          <div class="card-title">
-            <span>1. Incolla qui il testo della partita da SoccerStats</span>
-          </div>
-          <textarea id="rawInput" placeholder="Vai sulla pagina della partita su SoccerStats.com, premi Ctrl+A (o Cmd+A), poi Ctrl+C (o Cmd+C) e incolla qui..."></textarea>
-          <div class="btn-row">
-            <button class="btn-primary" onclick="analyzeData()">Analizza Partita</button>
-            <button class="btn-secondary" onclick="clearInput()">Pulisci Box</button>
+        <!-- MODALITÀ 1: SOCCERSTATS -->
+        <div id="mode-soccerstats">
+          <div class="card">
+            <div class="card-title"><span>Incolla qui il testo della partita da SoccerStats (Ctrl+A → Ctrl+C)</span></div>
+            <textarea id="rawInput" placeholder="Incolla qui tutto il testo copiato dalla pagina della partita su SoccerStats.com..."></textarea>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="analyzeSoccerStats()">Analizza Partita</button>
+              <button class="btn-secondary" onclick="clearSoccerStats()">Pulisci Box</button>
+            </div>
           </div>
         </div>
 
+        <!-- MODALITÀ 2: SCREENSHOT PRE-MATCH (TUTTOCAMPO / DIRETTA) -->
+        <div id="mode-screenshot" class="hidden">
+          <div class="card">
+            <div class="card-title"><span>Incolla o carica 1–4 screenshot (Tuttocampo, Serie D, Diretta.it)</span></div>
+            <div class="paste-zone" id="prePasteZone" onclick="document.getElementById('preFileInput').click()">
+              <strong>Premi Ctrl+V (o Cmd+V) ovunque per incollare gli screenshot</strong>
+              <p>Oppure clicca qui per selezionare le immagini (classifica, ultimi risultati casa/trasferta, scontri diretti)</p>
+              <input type="file" id="preFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'pre')" />
+            </div>
+            <div class="preview-grid" id="prePreviews"></div>
+            <div class="btn-row">
+              <button class="btn-primary" id="btnAnalyzePreImg" onclick="analyzePreScreenshots()">Analizza Screenshot Pre-Match</button>
+              <button class="btn-secondary" onclick="clearImages('pre')">Svuota Immagini</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE) -->
+        <div id="mode-live" class="hidden">
+          <div class="card">
+            <div class="card-title"><span>Incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
+            <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
+              <strong>Premi Ctrl+V (o Cmd+V) per incollare la schermata statistiche Live</strong>
+              <p>Legge minuto, risultato, tiri totali, tiri in porta, attacchi pericolosi, corner e ti consiglia le giocate live</p>
+              <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
+            </div>
+            <div class="preview-grid" id="livePreviews"></div>
+            <div class="btn-row">
+              <button class="btn-primary" id="btnAnalyzeLiveImg" onclick="analyzeLiveScreenshots()">Analizza Partita Live</button>
+              <button class="btn-secondary" onclick="clearImages('live')">Svuota Immagini</button>
+            </div>
+          </div>
+
+          <!-- RISULTATO LIVE SCANNER -->
+          <div id="liveDashboard" class="hidden">
+            <div class="match-banner">
+              <div class="team-box home">
+                <div class="team-name" id="liveHomeName">Casa</div>
+                <div class="team-meta" id="liveHomeStats">-</div>
+              </div>
+              <div class="vs-badge" id="liveScoreMinute">0-0 (0')</div>
+              <div class="team-box away">
+                <div class="team-name" id="liveAwayName">Trasferta</div>
+                <div class="team-meta" id="liveAwayStats">-</div>
+              </div>
+            </div>
+
+            <div class="kpi-strip" id="liveKpiStrip"></div>
+
+            <div class="card">
+              <div class="card-title"><span>Lettura Partita & Segnali Scommesse Live</span></div>
+              <div class="recap-summary" id="liveRecapSummary"></div>
+              <div class="signals-grid" id="liveSignalsContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CRUSCOTTO PRE-MATCH CONDIVISO (SOCCERSTATS & SCREENSHOT) -->
         <div id="dashboard" class="hidden">
-          <!-- BANNER PARTITA -->
           <div class="match-banner">
             <div class="team-box home">
               <div class="team-name" id="homeName">Squadra Casa</div>
@@ -345,6 +488,24 @@
             <div class="signals-grid" id="signalsContainer"></div>
           </div>
 
+          <!-- ANALISI 1° TEMPO (HT) -->
+          <div class="card" id="htSectionCard">
+            <div class="card-title"><span>Analisi 1° Tempo (HT) — Risultati all'Intervallo & Gol 1°T</span></div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Statistica 1° Tempo (Casa vs Trasferta)</th>
+                    <th id="thHomeHT">Casa</th>
+                    <th id="thAwayHT">Trasferta</th>
+                    <th>Media / Incrocio</th>
+                  </tr>
+                </thead>
+                <tbody id="htTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- TABELLA CONFRONTO CASA VS TRASFERTA -->
           <div class="card">
             <div class="card-title"><span>Confronto Statistiche: Casa vs Trasferta</span></div>
@@ -363,9 +524,9 @@
             </div>
           </div>
 
-          <!-- TABELLA DISTRIBUZIONE MULTIGOAL & TEMPI -->
+          <!-- TABELLA DISTRIBUZIONE MULTIGOAL & CORNER -->
           <div class="card">
-            <div class="card-title"><span>Fasce Multigoal, Primo/Secondo Tempo & Corner</span></div>
+            <div class="card-title"><span>Fasce Multigoal, Gol nei 2 Tempi & Corner</span></div>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
@@ -398,7 +559,7 @@
 
           <!-- TREND SOCCERSTATS -->
           <div class="card" id="trendsCard">
-            <div class="card-title"><span>Trend e Segnali Rilevati da SoccerStats</span></div>
+            <div class="card-title"><span>Trend e Segnali Rilevati</span></div>
             <div class="form-cols">
               <div>
                 <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblHomeTrends">Trend Casa</h4>
@@ -414,7 +575,7 @@
           <!-- TABELLA FINALE TUTTE LE SCOMMESSE POSSIBILI -->
           <div class="card">
             <div class="card-title">
-              <span>Tabella Completa Probabilità Mercati (Sisal)</span>
+              <span>Tabella Completa Probabilità Mercati (1X2, 1° Tempo, Multigoal, Combo)</span>
               <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">Clicca su una riga per copiarla nell'appunto →</span>
             </div>
             <div style="overflow-x:auto;">
@@ -437,7 +598,7 @@
       <!-- COLONNA DESTRA: APPUNTO LIBERO PER SISAL -->
       <div>
         <div class="card note-box">
-          <div class="card-title"><span>2. Appunto Esito per Sisal</span></div>
+          <div class="card-title"><span>Appunto Esito per Sisal</span></div>
           <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
             Scrivi a mano l'esito scelto (o clicca una riga della tabella finale) e salva.
           </p>
@@ -457,14 +618,132 @@
     </div>
   </div>
 
+  <!-- MODALE API KEY GEMINI -->
+  <div id="apiModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-title"><span>Configura API Key Google AI Studio (Gratuita)</span></div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+        Serve solo per leggere gli screenshot di Tuttocampo, Diretta.it e Bet365 Live. La chiave resta salvata solo sul tuo dispositivo.
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave (es. AIzaSy...)" />
+      <div class="btn-row">
+        <button class="btn-primary" onclick="saveApiKey()">Salva Chiave</button>
+        <button class="btn-secondary" onclick="closeApiModal()">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    let currentTab = "soccerstats";
     let currentMatchTitle = "";
     let savedPicks = JSON.parse(localStorage.getItem("betstats_picks") || "[]");
+    let preImages = [];
+    let liveImages = [];
 
+    updateApiBadge();
     renderSavedPicks();
 
+    function updateApiBadge() {
+      const key = localStorage.getItem("gemini_api_key");
+      const badge = document.getElementById("apiStatusBadge");
+      if (key && key.startsWith("AIza")) {
+        badge.textContent = "Attiva ✓";
+        badge.style.color = "var(--green)";
+      } else {
+        badge.textContent = "Non impostata";
+        badge.style.color = "var(--yellow)";
+      }
+    }
+
+    function openApiModal() {
+      document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key") || "";
+      document.getElementById("apiModal").classList.remove("hidden");
+    }
+    function closeApiModal() {
+      document.getElementById("apiModal").classList.add("hidden");
+    }
+    function saveApiKey() {
+      const val = document.getElementById("apiKeyInput").value.trim();
+      localStorage.setItem("gemini_api_key", val);
+      updateApiBadge();
+      closeApiModal();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ["soccerstats", "screenshot", "live"].forEach(t => {
+        document.getElementById(`mode-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tabBtn-${t}`).classList.toggle("active", t === tab);
+      });
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("liveDashboard").classList.add("hidden");
+    }
+
+    // Gestione Ctrl+V globale per screenshot nelle schede 2 e 3
+    document.addEventListener("paste", (e) => {
+      if (currentTab === "soccerstats") return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const files = [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          files.push(item.getAsFile());
+        }
+      }
+      if (files.length) {
+        e.preventDefault();
+        handleFiles(files, currentTab === "screenshot" ? "pre" : "live");
+      }
+    });
+
+    function handleFiles(fileList, target) {
+      Array.from(fileList).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataUrl = ev.target.result;
+          if (target === "pre" && preImages.length < 5) {
+            preImages.push(dataUrl);
+            renderPreviews("pre");
+          } else if (target === "live" && liveImages.length < 3) {
+            liveImages.push(dataUrl);
+            renderPreviews("live");
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPreviews(target) {
+      const arr = target === "pre" ? preImages : liveImages;
+      const container = document.getElementById(`${target}Previews`);
+      container.innerHTML = "";
+      arr.forEach((src, i) => {
+        const div = document.createElement("div");
+        div.className = "preview-thumb";
+        div.innerHTML = `<img src="${src}" /><button onclick="removeImage('${target}', ${i})">✕</button>`;
+        container.appendChild(div);
+      });
+    }
+
+    function removeImage(target, idx) {
+      if (target === "pre") preImages.splice(idx, 1);
+      else liveImages.splice(idx, 1);
+      renderPreviews(target);
+    }
+
+    function clearImages(target) {
+      if (target === "pre") {
+        preImages = [];
+        document.getElementById("dashboard").classList.add("hidden");
+      } else {
+        liveImages = [];
+        document.getElementById("liveDashboard").classList.add("hidden");
+      }
+      renderPreviews(target);
+    }
+
     document.getElementById("rawInput").addEventListener("paste", () => {
-      setTimeout(analyzeData, 80);
+      setTimeout(analyzeSoccerStats, 80);
     });
 
     document.getElementById("pickInput").addEventListener("keydown", (e) => {
@@ -474,7 +753,7 @@
       }
     });
 
-    function clearInput() {
+    function clearSoccerStats() {
       document.getElementById("rawInput").value = "";
       document.getElementById("dashboard").classList.add("hidden");
     }
@@ -485,13 +764,216 @@
       inp.focus();
     }
 
-    function analyzeData() {
+    // ==========================================
+    // CHIAMATA GEMINI VISION PER SCREENSHOT
+    // ==========================================
+    async function callGeminiVision(imagesBase64, promptText) {
+      const apiKey = localStorage.getItem("gemini_api_key");
+      if (!apiKey) {
+        openApiModal();
+        throw new Error("Inserisci prima la tua API Key gratuita di Google AI Studio.");
+      }
+
+      const parts = [{ text: promptText }];
+      imagesBase64.forEach(dataUrl => {
+        const [meta, data] = dataUrl.split(",");
+        const mimeType = meta.match(/:(.*?);/)[1];
+        parts.push({ inline_data: { mime_type: mimeType, data } });
+      });
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || "Errore durante la lettura degli screenshot.");
+      }
+
+      const json = await res.json();
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(text);
+    }
+
+    // ==========================================
+    // MODALITÀ 2: ANALISI SCREENSHOT PRE-MATCH
+    // ==========================================
+    async function analyzePreScreenshots() {
+      if (!preImages.length) {
+        alert("Incolla almeno uno screenshot (Ctrl+V) prima di avviare l'analisi.");
+        return;
+      }
+      const btn = document.getElementById("btnAnalyzePreImg");
+      btn.disabled = true;
+      btn.textContent = "Lettura screenshot in corso...";
+
+      const prompt = `Analizza questi screenshot di calcio (es. Tuttocampo, Diretta.it, classifica, ultimi risultati) ed estrai i dati per la partita principale visibile. Se un dato non è presente negli screenshot, restituisci null.
+Restituisci SOLO un oggetto JSON con questa struttura esatta:
+{
+  "homeTeam": "Nome Squadra Casa",
+  "awayTeam": "Nome Squadra Trasferta",
+  "matchDate": "Data o Orario se visibile, altrimenti 'Pre-Match'",
+  "homeRank": { "pos": 1, "gp": 15, "pts": 30 },
+  "awayRank": { "pos": 5, "gp": 15, "pts": 22 },
+  "homeComp": {
+    "ppg": 2.0, "wins": 60, "draws": 20, "defeats": 20,
+    "gf": 1.8, "ga": 0.9, "totGoals": 2.7,
+    "cleanSheet": 40, "failedScore": 15, "scoredFirst": null,
+    "o15": 80, "o25": 55, "o35": 30, "bts": 50
+  },
+  "awayComp": {
+    "ppg": 1.2, "wins": 30, "draws": 30, "defeats": 40,
+    "gf": 1.1, "ga": 1.4, "totGoals": 2.5,
+    "cleanSheet": 25, "failedScore": 35, "scoredFirst": null,
+    "o15": 70, "o25": 45, "o35": 20, "bts": 45
+  },
+  "recentHome": [
+    { "text": "Squadra Casa - Avversario", "score": "2:1", "res": "V" }
+  ],
+  "recentAway": [
+    { "text": "Avversario - Squadra Trasferta", "score": "1:1", "res": "N" }
+  ],
+  "trendsHome": ["Nota sintetica in italiano ricavata dagli screenshot"],
+  "trendsAway": ["Nota sintetica in italiano ricavata dagli screenshot"]
+}`;
+
+      try {
+        const data = await callGeminiVision(preImages, prompt);
+        renderUnifiedPreMatchDashboard({
+          homeTeam: data.homeTeam || "Squadra Casa",
+          awayTeam: data.awayTeam || "Squadra Trasferta",
+          matchDateStr: data.matchDate || "Da Screenshot",
+          homeRank: data.homeRank || { pos: "-", gp: "-", pts: "-" },
+          awayRank: data.awayRank || { pos: "-", gp: "-", pts: "-" },
+          homeForm8: { pts: "-" },
+          awayForm8: { pts: "-" },
+          homeComp: data.homeComp || {},
+          awayComp: data.awayComp || {},
+          htData: null,
+          mgStats: { home01: null, away01: null, home23: null, away23: null, home24: null, away24: null, home4p: null, away4p: null },
+          halfStats: { home1H: null, away1H: null, home2H: null, away2H: null },
+          cornerStats: { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null },
+          recentMatches: { home: data.recentHome || [], away: data.recentAway || [] },
+          trends: {
+            home: (data.trendsHome || []).map(t => ({ text: t, type: "up" })),
+            away: (data.trendsAway || []).map(t => ({ text: t, type: "up" }))
+          },
+          h2hSummary: "Dati estratti dagli screenshot caricati"
+        });
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analizza Screenshot Pre-Match";
+      }
+    }
+
+    // ==========================================
+    // MODALITÀ 3: LIVE SCANNER
+    // ==========================================
+    async function analyzeLiveScreenshots() {
+      if (!liveImages.length) {
+        alert("Incolla prima lo screenshot della partita live (Ctrl+V).");
+        return;
+      }
+      const btn = document.getElementById("btnAnalyzeLiveImg");
+      btn.disabled = true;
+      btn.textContent = "Analisi Live in corso...";
+
+      const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili. Se un dato non è presente, metti null.
+Restituisci SOLO un oggetto JSON con questa struttura:
+{
+  "homeTeam": "Casa",
+  "awayTeam": "Trasferta",
+  "minute": 62,
+  "scoreHome": 0,
+  "scoreAway": 0,
+  "possessionHome": 58,
+  "possessionAway": 42,
+  "shotsHome": 11,
+  "shotsAway": 4,
+  "shotsOnTargetHome": 5,
+  "shotsOnTargetAway": 1,
+  "dangerousAttacksHome": 54,
+  "dangerousAttacksAway": 21,
+  "cornersHome": 6,
+  "cornersAway": 2,
+  "redCardsHome": 0,
+  "redCardsAway": 0,
+  "recapItalian": "Sintesi tecnica in 2 frasi di come sta andando la partita e chi sta spingendo",
+  "signals": [
+    {
+      "type": "green",
+      "tag": "Segnale Live",
+      "title": "Titolo giocata live consigliata (es. Over 0.5 Live / Prossimo Gol Casa / Over Corner)",
+      "desc": "Spiegazione basata sui tiri in porta, minuto e pressione"
+    }
+  ]
+}`;
+
+      try {
+        const d = await callGeminiVision(liveImages, prompt);
+        currentMatchTitle = `${d.homeTeam || "Casa"} - ${d.awayTeam || "Trasferta"} (LIVE ${d.minute || "?"}')`;
+        document.getElementById("liveHomeName").textContent = d.homeTeam || "Casa";
+        document.getElementById("liveAwayName").textContent = d.awayTeam || "Trasferta";
+        document.getElementById("liveScoreMinute").textContent = `${d.scoreHome ?? 0} - ${d.scoreAway ?? 0}  (${d.minute ?? "?"}')`;
+        document.getElementById("liveHomeStats").textContent = `Possesso: ${d.possessionHome ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksHome ?? "-"}`;
+        document.getElementById("liveAwayStats").textContent = `Possesso: ${d.possessionAway ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksAway ?? "-"}`;
+
+        const totSot = (d.shotsOnTargetHome ?? 0) + (d.shotsOnTargetAway ?? 0);
+        const totShots = (d.shotsHome ?? 0) + (d.shotsAway ?? 0);
+        const totCorners = (d.cornersHome ?? 0) + (d.cornersAway ?? 0);
+
+        const strip = document.getElementById("liveKpiStrip");
+        strip.innerHTML = "";
+        [
+          { label: "Tiri in Porta", val: `${d.shotsOnTargetHome ?? "-"} - ${d.shotsOnTargetAway ?? "-"}`, sub: `Totali in porta: ${totSot}`, color: totSot >= 6 ? "var(--green)" : "var(--accent)" },
+          { label: "Tiri Totali", val: `${d.shotsHome ?? "-"} - ${d.shotsAway ?? "-"}`, sub: `Complessivi: ${totShots}`, color: "#fff" },
+          { label: "Attacchi Pericolosi", val: `${d.dangerousAttacksHome ?? "-"} - ${d.dangerousAttacksAway ?? "-"}`, sub: "Pressione offensiva", color: "var(--yellow)" },
+          { label: "Calci d'Angolo", val: `${d.cornersHome ?? "-"} - ${d.cornersAway ?? "-"}`, sub: `Corner totali: ${totCorners}`, color: totCorners >= 7 ? "var(--green)" : "var(--accent)" }
+        ].forEach(item => {
+          const div = document.createElement("div");
+          div.className = "kpi-card";
+          div.innerHTML = `<div class="kpi-label">${item.label}</div><div class="kpi-val" style="color:${item.color};">${item.val}</div><div class="kpi-sub">${item.sub}</div>`;
+          strip.appendChild(div);
+        });
+
+        document.getElementById("liveRecapSummary").innerHTML = `<strong>Lettura Live (${d.minute ?? "?"}'):</strong> ${d.recapItalian || "Analisi completata."}`;
+
+        const sigCont = document.getElementById("liveSignalsContainer");
+        sigCont.innerHTML = "";
+        (d.signals || []).forEach(s => {
+          const div = document.createElement("div");
+          div.className = `signal-box ${s.type || "green"}`;
+          div.style.cursor = "pointer";
+          div.onclick = () => selectBetFromTable(s.title);
+          div.innerHTML = `<div class="signal-tag">${s.tag}</div><div class="signal-title">${s.title}</div><div class="signal-desc">${s.desc}</div>`;
+          sigCont.appendChild(div);
+        });
+
+        document.getElementById("liveDashboard").classList.remove("hidden");
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analizza Partita Live";
+      }
+    }
+
+    // ==========================================
+    // MODALITÀ 1: PARSER SOCCERSTATS + PRIMI TEMPI HT
+    // ==========================================
+    function analyzeSoccerStats() {
       const raw = document.getElementById("rawInput").value;
       if (!raw || raw.trim().length < 50) return;
 
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-      // 1. Nomi Squadre
       let homeTeam = "Squadra Casa";
       let awayTeam = "Squadra Trasferta";
       const latestIdx = lines.findIndex(l => l.includes("(most recent first)"));
@@ -507,13 +989,11 @@
         }
       }
 
-      // Data partita
       let matchDateStr = "VS";
       const dateLine = lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+.*at\s+\d{2}:\d{2}/i.test(l))
                     || lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+\s+[A-Za-z]{3}/i.test(l));
       if (dateLine) matchDateStr = dateLine;
 
-      // 2. Classifica e Forma Ultime 8
       const standings = extractStandings(lines, "Points", "Form (Last 8)", false);
       const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals", true);
 
@@ -522,49 +1002,51 @@
       const homeForm8 = findTeamInMap(form8, homeTeam) || { pts: "-" };
       const awayForm8 = findTeamInMap(form8, awayTeam) || { pts: "-" };
 
-      // 3. Statistiche Casa vs Trasferta
       const homeComp = extractComparisonBlock(lines, homeTeam);
       const awayComp = extractComparisonBlock(lines, awayTeam);
       fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
 
-      // 4. Fasce Multigoal, Primo/Secondo Tempo e Corner
       const mgStats = extractMultigoalDistribution(lines);
       const halfStats = extractHalfStats(lines);
       const cornerStats = extractCornerStats(lines);
       const htStats = extractHTStats(lines);
-
-      // 5. Ultimi Risultati Specifici Casa e Trasferta (fix definitivo!)
+      const htLeadStats = extractHTLeadStats(lines, homeTeam, awayTeam);
       const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
-
-      // 6. Trend SoccerStats tradotti in italiano
       const trends = extractTrends(lines, homeTeam, awayTeam);
-
-      // 7. Precedenti (H2H)
       const h2hSummary = extractH2H(lines);
 
-      // Calcolo indici incrociati Segna Casa & Segna Ospite
-      const homeScoresPct = homeComp.failedScore !== null ? (100 - homeComp.failedScore) : null;
-      const awayConcedesPct = awayComp.cleanSheet !== null ? (100 - awayComp.cleanSheet) : null;
-      const probSegnaCasa = (homeScoresPct !== null && awayConcedesPct !== null)
-        ? Math.round((homeScoresPct + awayConcedesPct) / 2)
-        : homeScoresPct;
+      renderUnifiedPreMatchDashboard({
+        homeTeam, awayTeam, matchDateStr,
+        homeRank, awayRank, homeForm8, awayForm8,
+        homeComp, awayComp,
+        htData: { ...htStats, ...htLeadStats },
+        mgStats, halfStats, cornerStats,
+        recentMatches, trends, h2hSummary
+      });
+    }
 
-      const awayScoresPct = awayComp.failedScore !== null ? (100 - awayComp.failedScore) : null;
-      const homeConcedesPct = homeComp.cleanSheet !== null ? (100 - homeComp.cleanSheet) : null;
-      const probSegnaOspite = (awayScoresPct !== null && homeConcedesPct !== null)
-        ? Math.round((awayScoresPct + homeConcedesPct) / 2)
-        : awayScoresPct;
+    function renderUnifiedPreMatchDashboard(ctx) {
+      const { homeTeam, awayTeam, matchDateStr, homeRank, awayRank, homeForm8, awayForm8, homeComp, awayComp, htData, mgStats, halfStats, cornerStats, recentMatches, trends, h2hSummary } = ctx;
 
-      // Aggiorna UI Header
+      const homeScoresPct = homeComp.failedScore != null ? (100 - homeComp.failedScore) : null;
+      const awayConcedesPct = awayComp.cleanSheet != null ? (100 - awayComp.cleanSheet) : null;
+      const probSegnaCasa = (homeScoresPct != null && awayConcedesPct != null) ? Math.round((homeScoresPct + awayConcedesPct) / 2) : homeScoresPct;
+
+      const awayScoresPct = awayComp.failedScore != null ? (100 - awayComp.failedScore) : null;
+      const homeConcedesPct = homeComp.cleanSheet != null ? (100 - homeComp.cleanSheet) : null;
+      const probSegnaOspite = (awayScoresPct != null && homeConcedesPct != null) ? Math.round((awayScoresPct + homeConcedesPct) / 2) : awayScoresPct;
+
       currentMatchTitle = `${homeTeam} - ${awayTeam}`;
       document.getElementById("homeName").textContent = homeTeam;
       document.getElementById("awayName").textContent = awayTeam;
       document.getElementById("matchDate").textContent = matchDateStr;
-      document.getElementById("homeMeta").textContent = `${homeRank.pos}° posto (${homeRank.pts} pt in ${homeRank.gp} gare) • Ultime 8: ${homeForm8.pts} pt`;
-      document.getElementById("awayMeta").textContent = `${awayRank.pos}° posto (${awayRank.pts} pt in ${awayRank.gp} gare) • Ultime 8: ${awayForm8.pts} pt`;
+      document.getElementById("homeMeta").textContent = `${homeRank.pos}° posto (${homeRank.pts} pt in ${homeRank.gp} gare)${homeForm8.pts !== "-" ? " • Ultime 8: " + homeForm8.pts + " pt" : ""}`;
+      document.getElementById("awayMeta").textContent = `${awayRank.pos}° posto (${awayRank.pts} pt in ${awayRank.gp} gare)${awayForm8.pts !== "-" ? " • Ultime 8: " + awayForm8.pts + " pt" : ""}`;
 
       document.getElementById("thHome").textContent = `${homeTeam} (Casa)`;
       document.getElementById("thAway").textContent = `${awayTeam} (Trasf.)`;
+      document.getElementById("thHomeHT").textContent = `${homeTeam} (1°T Casa)`;
+      document.getElementById("thAwayHT").textContent = `${awayTeam} (1°T Trasf.)`;
       document.getElementById("thHomeExtra").textContent = `${homeTeam} (Casa)`;
       document.getElementById("thAwayExtra").textContent = `${awayTeam} (Trasf.)`;
       document.getElementById("lblHomeRecent").textContent = `Ultime in CASA — ${homeTeam}`;
@@ -572,45 +1054,95 @@
       document.getElementById("lblHomeTrends").textContent = `Trend — ${homeTeam}`;
       document.getElementById("lblAwayTrends").textContent = `Trend — ${awayTeam}`;
 
-      // Popola KPI Strip
-      const avgO15 = (homeComp.o15 !== null && awayComp.o15 !== null) ? Math.round((homeComp.o15 + awayComp.o15) / 2) : null;
-      const avgMg23 = (mgStats.home23 !== null && mgStats.away23 !== null) ? Math.round((mgStats.home23 + mgStats.away23) / 2) : null;
-      const avgMg24 = (mgStats.home24 !== null && mgStats.away24 !== null) ? Math.round((mgStats.home24 + mgStats.away24) / 2) : null;
+      const avgO15 = (homeComp.o15 != null && awayComp.o15 != null) ? Math.round((homeComp.o15 + awayComp.o15) / 2) : null;
+      const avgMg23 = (mgStats.home23 != null && mgStats.away23 != null) ? Math.round((mgStats.home23 + mgStats.away23) / 2) : null;
+      const avgMg24 = (mgStats.home24 != null && mgStats.away24 != null) ? Math.round((mgStats.home24 + mgStats.away24) / 2) : null;
 
       renderKpiStrip([
         {
           label: `Segna ${homeTeam}`,
-          val: probSegnaCasa !== null ? probSegnaCasa + "%" : "-",
+          val: probSegnaCasa != null ? probSegnaCasa + "%" : "-",
           sub: `Segna ${homeScoresPct ?? "-"}% • Osp. subisce ${awayConcedesPct ?? "-"}%`,
           color: probSegnaCasa >= 70 ? "var(--green)" : (probSegnaCasa <= 45 ? "var(--red)" : "var(--yellow)")
         },
         {
           label: `Segna ${awayTeam}`,
-          val: probSegnaOspite !== null ? probSegnaOspite + "%" : "-",
+          val: probSegnaOspite != null ? probSegnaOspite + "%" : "-",
           sub: `Segna ${awayScoresPct ?? "-"}% • Casa subisce ${homeConcedesPct ?? "-"}%`,
           color: probSegnaOspite >= 70 ? "var(--green)" : (probSegnaOspite <= 45 ? "var(--red)" : "var(--yellow)")
         },
         {
           label: "Over 1.5 Incrociato",
-          val: avgO15 !== null ? avgO15 + "%" : "-",
+          val: avgO15 != null ? avgO15 + "%" : "-",
           sub: `Casa ${homeComp.o15 ?? "-"}% • Trasf. ${awayComp.o15 ?? "-"}%`,
           color: avgO15 >= 75 ? "var(--green)" : (avgO15 <= 50 ? "var(--red)" : "var(--yellow)")
         },
         {
           label: "Multigol 2-3",
-          val: avgMg23 !== null ? avgMg23 + "%" : "-",
+          val: avgMg23 != null ? avgMg23 + "%" : "-",
           sub: `Casa ${mgStats.home23 ?? "-"}% • Trasf. ${mgStats.away23 ?? "-"}%`,
           color: avgMg23 >= 50 ? "var(--green)" : "var(--accent)"
         },
         {
           label: "Multigol 2-4",
-          val: avgMg24 !== null ? avgMg24 + "%" : "-",
+          val: avgMg24 != null ? avgMg24 + "%" : "-",
           sub: `Casa ${mgStats.home24 ?? "-"}% • Trasf. ${mgStats.away24 ?? "-"}%`,
           color: avgMg24 >= 65 ? "var(--green)" : "var(--accent)"
         }
       ]);
 
-      // Popola Tabella Principale
+      // Tabella 1° Tempo (HT)
+      const htCard = document.getElementById("htSectionCard");
+      if (htData) {
+        htCard.classList.remove("hidden");
+        const calcAvg = (v1, v2) => (v1 != null && v2 != null) ? Math.round((v1 + v2) / 2) + "%" : "-";
+        const p1HT = (htData.homeLeadHT != null && htData.awayTrailHT != null) ? Math.round((htData.homeLeadHT + htData.awayTrailHT) / 2) : null;
+        const pXHT = (htData.homeDrawHT != null && htData.awayDrawHT != null) ? Math.round((htData.homeDrawHT + htData.awayDrawHT) / 2) : null;
+        const p2HT = (htData.homeTrailHT != null && htData.awayLeadHT != null) ? Math.round((htData.homeTrailHT + htData.awayLeadHT) / 2) : null;
+
+        document.getElementById("htTableBody").innerHTML = `
+          <tr>
+            <td>In Vantaggio all'Intervallo (1 HT)</td>
+            <td>${formatVal(htData.homeLeadHT, true)}</td>
+            <td>${formatVal(htData.awayTrailHT, true)} (Ospite in svantaggio)</td>
+            <td><strong>${p1HT != null ? p1HT + "%" : "-"}</strong></td>
+          </tr>
+          <tr>
+            <td>Pareggio all'Intervallo (X HT)</td>
+            <td>${formatVal(htData.homeDrawHT, true)}</td>
+            <td>${formatVal(htData.awayDrawHT, true)}</td>
+            <td><strong>${pXHT != null ? pXHT + "%" : "-"}</strong></td>
+          </tr>
+          <tr>
+            <td>In Svantaggio all'Intervallo (2 HT)</td>
+            <td>${formatVal(htData.homeTrailHT, true)}</td>
+            <td>${formatVal(htData.awayLeadHT, true)} (Ospite in vantaggio)</td>
+            <td><strong>${p2HT != null ? p2HT + "%" : "-"}</strong></td>
+          </tr>
+          <tr>
+            <td>Over 0.5 Gol nel 1° Tempo</td>
+            <td>${formatVal(htData.homeO05, true)}</td>
+            <td>${formatVal(htData.awayO05, true)}</td>
+            <td><strong>${calcAvg(htData.homeO05, htData.awayO05)}</strong></td>
+          </tr>
+          <tr>
+            <td>Over 1.5 Gol nel 1° Tempo</td>
+            <td>${formatVal(htData.homeO15, true)}</td>
+            <td>${formatVal(htData.awayO15, true)}</td>
+            <td><strong>${calcAvg(htData.homeO15, htData.awayO15)}</strong></td>
+          </tr>
+          <tr>
+            <td>Gol nei Primi 15 Minuti (0-15')</td>
+            <td>${htData.home0_15 ?? "-"}</td>
+            <td>${htData.away0_15 ?? "-"}</td>
+            <td>-</td>
+          </tr>
+        `;
+      } else {
+        htCard.classList.add("hidden");
+      }
+
+      // Tabella Principale
       const metrics = [
         { label: "Media Punti a Partita (PPG)", h: homeComp.ppg, a: awayComp.ppg, isPct: false },
         { label: "% Vittorie", h: homeComp.wins, a: awayComp.wins, isPct: true },
@@ -632,27 +1164,20 @@
       const tbody = document.getElementById("statsTableBody");
       tbody.innerHTML = "";
       metrics.forEach(m => {
-        const hv = m.h !== null ? m.h : "-";
-        const av = m.a !== null ? m.a : "-";
+        const hv = m.h != null ? m.h : "-";
+        const av = m.a != null ? m.a : "-";
         let avgStr = "-";
-        if (m.h !== null && m.a !== null) {
+        if (m.h != null && m.a != null) {
           const avg = (m.h + m.a) / 2;
           avgStr = m.isPct ? Math.round(avg) + "%" : avg.toFixed(2);
         }
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${m.label}</td>
-          <td>${formatVal(hv, m.isPct, m.invert)}</td>
-          <td>${formatVal(av, m.isPct, m.invert)}</td>
-          <td><strong>${avgStr}</strong></td>
-        `;
+        tr.innerHTML = `<td>${m.label}</td><td>${formatVal(hv, m.isPct, m.invert)}</td><td>${formatVal(av, m.isPct, m.invert)}</td><td><strong>${avgStr}</strong></td>`;
         tbody.appendChild(tr);
       });
 
-      // Popola Tabella Extra
-      const calcAvgPct = (v1, v2) => (v1 !== null && v2 !== null) ? Math.round((v1 + v2) / 2) + "%" : "-";
-      const extraBody = document.getElementById("extraTableBody");
-      extraBody.innerHTML = `
+      const calcAvgPct = (v1, v2) => (v1 != null && v2 != null) ? Math.round((v1 + v2) / 2) + "%" : "-";
+      document.getElementById("extraTableBody").innerHTML = `
         <tr>
           <td>Partite con 0 o 1 Gol (Under 1.5 / MG 0-1)</td>
           <td>${formatVal(mgStats.home01, true, true)}</td>
@@ -678,12 +1203,6 @@
           <td><strong>${calcAvgPct(mgStats.home4p, mgStats.away4p)}</strong></td>
         </tr>
         <tr>
-          <td>Over 0.5 Gol nel 1° Tempo</td>
-          <td>${formatVal(htStats.homeO05, true)}</td>
-          <td>${formatVal(htStats.awayO05, true)}</td>
-          <td><strong>${calcAvgPct(htStats.homeO05, htStats.awayO05)}</strong></td>
-        </tr>
-        <tr>
           <td>Segna nel 1° Tempo / Segna nel 2° Tempo</td>
           <td>${halfStats.home1H ?? "-"}% / ${halfStats.home2H ?? "-"}%</td>
           <td>${halfStats.away1H ?? "-"}% / ${halfStats.away2H ?? "-"}%</td>
@@ -691,8 +1210,8 @@
         </tr>
         <tr>
           <td>Media Corner a Favore (Totali Partita)</td>
-          <td><strong>${cornerStats.homeFor !== null ? cornerStats.homeFor.toFixed(2) : "-"}</strong> (${cornerStats.homeTot ?? "-"})</td>
-          <td><strong>${cornerStats.awayFor !== null ? cornerStats.awayFor.toFixed(2) : "-"}</strong> (${cornerStats.awayTot ?? "-"})</td>
+          <td><strong>${cornerStats.homeFor != null ? cornerStats.homeFor.toFixed(2) : "-"}</strong> (${cornerStats.homeTot ?? "-"})</td>
+          <td><strong>${cornerStats.awayFor != null ? cornerStats.awayFor.toFixed(2) : "-"}</strong> (${cornerStats.awayTot ?? "-"})</td>
           <td>-</td>
         </tr>
         <tr>
@@ -706,13 +1225,8 @@
       renderTrends("homeTrendsList", trends.home);
       renderTrends("awayTrendsList", trends.away);
 
-      generateSignals(
-        homeTeam, awayTeam, homeComp, awayComp,
-        probSegnaCasa, probSegnaOspite, mgStats, cornerStats,
-        homeRank, awayRank, homeForm8, awayForm8
-      );
-
-      renderAllBetsTable(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, htStats, cornerStats);
+      generateSignals(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, cornerStats, htData);
+      renderAllBetsTable(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, htData, cornerStats);
 
       document.getElementById("dashboard").classList.remove("hidden");
     }
@@ -722,7 +1236,7 @@
       tbody.innerHTML = "";
 
       let p1 = 33, pX = 34, p2 = 33;
-      if (h.wins !== null && a.defeats !== null && h.draws !== null && a.draws !== null && h.defeats !== null && a.wins !== null) {
+      if (h.wins != null && a.defeats != null && h.draws != null && a.draws != null && h.defeats != null && a.wins != null) {
         const raw1 = (h.wins + a.defeats) / 2;
         const rawX = (h.draws + a.draws) / 2;
         const raw2 = (h.defeats + a.wins) / 2;
@@ -736,27 +1250,32 @@
       const pX2 = Math.min(99, pX + p2);
       const p12 = Math.min(99, p1 + p2);
 
-      const pO15 = (h.o15 !== null && a.o15 !== null) ? Math.round((h.o15 + a.o15) / 2) : 50;
+      const pO15 = (h.o15 != null && a.o15 != null) ? Math.round((h.o15 + a.o15) / 2) : 50;
       const pU15 = 100 - pO15;
-      const pO25 = (h.o25 !== null && a.o25 !== null) ? Math.round((h.o25 + a.o25) / 2) : 45;
+      const pO25 = (h.o25 != null && a.o25 != null) ? Math.round((h.o25 + a.o25) / 2) : 45;
       const pU25 = 100 - pO25;
-      const pO35 = (h.o35 !== null && a.o35 !== null) ? Math.round((h.o35 + a.o35) / 2) : 25;
+      const pO35 = (h.o35 != null && a.o35 != null) ? Math.round((h.o35 + a.o35) / 2) : 25;
       const pU35 = 100 - pO35;
 
-      const pGol = (h.bts !== null && a.bts !== null) ? Math.round((h.bts + a.bts) / 2) : 50;
+      const pGol = (h.bts != null && a.bts != null) ? Math.round((h.bts + a.bts) / 2) : 50;
       const pNoGol = 100 - pGol;
 
       const pSegnaCasa = probCasa ?? 50;
       const pSegnaOspite = probOspite ?? 50;
 
-      const pMg01 = (mg.home01 !== null && mg.away01 !== null) ? Math.round((mg.home01 + mg.away01) / 2) : pU15;
-      const pMg23 = (mg.home23 !== null && mg.away23 !== null) ? Math.round((mg.home23 + mg.away23) / 2) : 45;
-      const pMg24 = (mg.home24 !== null && mg.away24 !== null) ? Math.round((mg.home24 + mg.away24) / 2) : 60;
+      const pMg01 = (mg.home01 != null && mg.away01 != null) ? Math.round((mg.home01 + mg.away01) / 2) : pU15;
+      const pMg23 = (mg.home23 != null && mg.away23 != null) ? Math.round((mg.home23 + mg.away23) / 2) : 45;
+      const pMg24 = (mg.home24 != null && mg.away24 != null) ? Math.round((mg.home24 + mg.away24) / 2) : 60;
       const pMg13 = Math.min(96, pMg01 + pMg23);
       const pMg25 = Math.min(96, Math.round((pO15 + pU35) / 2) + 8);
 
-      const pHtO05 = (ht.homeO05 !== null && ht.awayO05 !== null) ? Math.round((ht.homeO05 + ht.awayO05) / 2) : 65;
-      const pCorner85 = (corners.homeO85 !== null && corners.awayO85 !== null) ? Math.round((corners.homeO85 + corners.awayO85) / 2) : null;
+      const pHtO05 = (ht && ht.homeO05 != null && ht.awayO05 != null) ? Math.round((ht.homeO05 + ht.awayO05) / 2) : 65;
+      const pHtO15 = (ht && ht.homeO15 != null && ht.awayO15 != null) ? Math.round((ht.homeO15 + ht.awayO15) / 2) : 30;
+      const p1HT = (ht && ht.homeLeadHT != null && ht.awayTrailHT != null) ? Math.round((ht.homeLeadHT + ht.awayTrailHT) / 2) : null;
+      const pXHT = (ht && ht.homeDrawHT != null && ht.awayDrawHT != null) ? Math.round((ht.homeDrawHT + ht.awayDrawHT) / 2) : null;
+      const p2HT = (ht && ht.homeTrailHT != null && ht.awayLeadHT != null) ? Math.round((ht.homeTrailHT + ht.awayLeadHT) / 2) : null;
+
+      const pCorner85 = (corners.homeO85 != null && corners.awayO85 != null) ? Math.round((corners.homeO85 + corners.awayO85) / 2) : null;
 
       const c1_O15 = Math.round((p1 / 100) * (pO15 / 100) * 108);
       const c1X_O15 = Math.min(94, Math.round((p1X / 100) * (pO15 / 100) * 105));
@@ -787,7 +1306,15 @@
         { name: `Under 2.5 Gol`, cat: "Under / Over", prob: pU25 },
         { name: `Over 3.5 Gol`, cat: "Under / Over", prob: pO35 },
         { name: `Under 3.5 Gol`, cat: "Under / Over", prob: pU35 },
-        { name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo", prob: pHtO05 },
+        { name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO05 },
+        { name: `Over 1.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO15 }
+      ];
+
+      if (p1HT != null) allBets.push({ name: `1 1° Tempo (${home} avanti HT)`, cat: "1° Tempo (HT)", prob: p1HT });
+      if (pXHT != null) allBets.push({ name: `X 1° Tempo (Pareggio HT)`, cat: "1° Tempo (HT)", prob: pXHT });
+      if (p2HT != null) allBets.push({ name: `2 1° Tempo (${away} avanti HT)`, cat: "1° Tempo (HT)", prob: p2HT });
+
+      allBets.push(
         { name: `Multigol 1-3`, cat: "Multigoal", prob: pMg13 },
         { name: `Multigol 2-3`, cat: "Multigoal", prob: pMg23 },
         { name: `Multigol 2-4`, cat: "Multigoal", prob: pMg24 },
@@ -802,9 +1329,9 @@
         { name: `2 + Gol`, cat: "Combo", prob: c2_Gol },
         { name: `X2 + Gol`, cat: "Combo", prob: cX2_Gol },
         { name: `X2 + Multigol 1-3`, cat: "Combo", prob: cX2_MG13 }
-      ];
+      );
 
-      if (pCorner85 !== null) {
+      if (pCorner85 != null) {
         allBets.push({ name: `Over 8.5 Corner Totali`, cat: "Corner", prob: pCorner85 });
       }
 
@@ -841,13 +1368,14 @@
       });
     }
 
+    // ==========================================
+    // HELPER ESTRAZIONE SOCCERSTATS
+    // ==========================================
     function findTeamInMap(map, teamName) {
       if (map[teamName]) return map[teamName];
       const lower = teamName.toLowerCase();
       for (const k of Object.keys(map)) {
-        if (k.toLowerCase() === lower || k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase())) {
-          return map[k];
-        }
+        if (k.toLowerCase() === lower || k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase())) return map[k];
       }
       return null;
     }
@@ -858,18 +1386,14 @@
       items.forEach(item => {
         const div = document.createElement("div");
         div.className = "kpi-card";
-        div.innerHTML = `
-          <div class="kpi-label">${item.label}</div>
-          <div class="kpi-val" style="color:${item.color};">${item.val}</div>
-          <div class="kpi-sub">${item.sub}</div>
-        `;
+        div.innerHTML = `<div class="kpi-label">${item.label}</div><div class="kpi-val" style="color:${item.color};">${item.val}</div><div class="kpi-sub">${item.sub}</div>`;
         strip.appendChild(div);
       });
     }
 
     function formatVal(val, isPct, invert = false) {
-      if (val === "-" || val === null || val === undefined || isNaN(val)) return "-";
-      if (!isPct) return `<strong>${val.toFixed(2)}</strong>`;
+      if (val === "-" || val == null || isNaN(val)) return "-";
+      if (!isPct) return `<strong>${Number(val).toFixed(2)}</strong>`;
       let cls = "pill-mid";
       if (!invert) {
         if (val >= 65) cls = "pill-high";
@@ -885,40 +1409,24 @@
       const result = {};
       const start = lines.findIndex(l => l === startMarker);
       if (start === -1) return result;
-
       let pos = 1;
       for (let i = start + 1; i < lines.length; i++) {
         const line = lines[i];
         if (line.startsWith(endMarker)) break;
         if (/^GP\s*Pts$/i.test(line)) continue;
-
         const tabMatch = line.match(/^([A-Za-z][A-Za-z0-9\s.'-]+?)[\t\s]+(\d{1,2})[\t\s]+(\d{1,3})$/);
         if (tabMatch) {
-          const team = tabMatch[1].trim();
-          result[team] = { pos: pos++, gp: tabMatch[2], pts: tabMatch[3] };
+          result[tabMatch[1].trim()] = { pos: pos++, gp: tabMatch[2], pts: tabMatch[3] };
           continue;
         }
-
         const compactRegex = /([A-Za-z][A-Za-z0-9\s.'-]+?)(\d{2,5})(?=\s|$|[A-Z])/g;
         let m;
         while ((m = compactRegex.exec(line)) !== null) {
           const team = m[1].trim();
           const digits = m[2];
           if (team.length > 2) {
-            let gp = "-";
-            let pts = "-";
-            if (isForm8) {
-              gp = digits.slice(0, 1);
-              pts = digits.slice(1);
-            } else {
-              if (digits.length >= 3) {
-                gp = digits.slice(0, 2);
-                pts = digits.slice(2);
-              } else {
-                gp = digits.slice(0, 1);
-                pts = digits.slice(1);
-              }
-            }
+            const gp = isForm8 ? digits.slice(0, 1) : (digits.length >= 3 ? digits.slice(0, 2) : digits.slice(0, 1));
+            const pts = isForm8 ? digits.slice(1) : (digits.length >= 3 ? digits.slice(2) : digits.slice(1));
             result[team] = { pos: pos++, gp, pts };
           }
         }
@@ -927,25 +1435,16 @@
     }
 
     function extractComparisonBlock(lines, teamName) {
-      const data = {
-        ppg: null, wins: null, draws: null, defeats: null,
-        gf: null, ga: null, totGoals: null, cleanSheet: null,
-        failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null
-      };
+      const data = { ppg: null, wins: null, draws: null, defeats: null, gf: null, ga: null, totGoals: null, cleanSheet: null, failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null };
       const compStart = lines.findIndex(l => l === "Comparison with league average");
       const searchStart = compStart !== -1 ? compStart : 0;
       const idx = lines.findIndex((l, i) => i >= searchStart && l.startsWith(teamName + " (") && l.includes("vs league average"));
       if (idx === -1) return data;
-
       let endIdx = lines.length;
       for (let i = idx + 1; i < lines.length; i++) {
-        if (lines[i] === "Goal times" || (i > idx + 5 && lines[i].includes("vs league average"))) {
-          endIdx = i;
-          break;
-        }
+        if (lines[i] === "Goal times" || (i > idx + 5 && lines[i].includes("vs league average"))) { endIdx = i; break; }
       }
       const block = lines.slice(idx, endIdx).join(" ");
-
       const getFloat = (label) => {
         const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+\\.\\d+)", "i");
         const m = block.match(re);
@@ -956,7 +1455,6 @@
         const m = block.match(re);
         return m ? parseInt(m[1], 10) : null;
       };
-
       data.ppg = getFloat("points per game");
       data.wins = getPct("% Wins");
       data.draws = getPct("% Draws");
@@ -978,7 +1476,6 @@
       const idx = lines.findIndex(l => l === "Teams scoring vs league average");
       if (idx === -1) return;
       const slice = lines.slice(idx, idx + 120);
-
       const getPairAfter = (labelA, labelB) => {
         const iA = slice.findIndex(l => l.toLowerCase().includes(labelA.toLowerCase()));
         const iB = slice.findIndex(l => l.toLowerCase().includes(labelB.toLowerCase()));
@@ -986,50 +1483,29 @@
         const valB = (iB !== -1 && slice[iB + 1]) ? parseInt(slice[iB + 1], 10) : null;
         return [isNaN(valA) ? null : valA, isNaN(valB) ? null : valB];
       };
-
-      if (h.o15 === null || a.o15 === null) {
-        const [v1, v2] = getPairAfter(`${homeTeam} over 1.5 at home`, `${awayTeam} over 1.5 away`);
-        if (h.o15 === null) h.o15 = v1;
-        if (a.o15 === null) a.o15 = v2;
-      }
-      if (h.o25 === null || a.o25 === null) {
-        const [v1, v2] = getPairAfter(`${homeTeam} over 2.5 at home`, `${awayTeam} over 2.5 away`);
-        if (h.o25 === null) h.o25 = v1;
-        if (a.o25 === null) a.o25 = v2;
-      }
-      if (h.o35 === null || a.o35 === null) {
-        const [v1, v2] = getPairAfter(`${homeTeam} over 3.5 at home`, `${awayTeam} over 3.5 away`);
-        if (h.o35 === null) h.o35 = v1;
-        if (a.o35 === null) a.o35 = v2;
-      }
-      if (h.bts === null || a.bts === null) {
-        const [v1, v2] = getPairAfter(`${homeTeam} BTS matches at home`, `${awayTeam} BTS matches away`);
-        if (h.bts === null) h.bts = v1;
-        if (a.bts === null) a.bts = v2;
-      }
+      if (h.o15 == null || a.o15 == null) { const [v1, v2] = getPairAfter(`${homeTeam} over 1.5 at home`, `${awayTeam} over 1.5 away`); if (h.o15 == null) h.o15 = v1; if (a.o15 == null) a.o15 = v2; }
+      if (h.o25 == null || a.o25 == null) { const [v1, v2] = getPairAfter(`${homeTeam} over 2.5 at home`, `${awayTeam} over 2.5 away`); if (h.o25 == null) h.o25 = v1; if (a.o25 == null) a.o25 = v2; }
+      if (h.o35 == null || a.o35 == null) { const [v1, v2] = getPairAfter(`${homeTeam} over 3.5 at home`, `${awayTeam} over 3.5 away`); if (h.o35 == null) h.o35 = v1; if (a.o35 == null) a.o35 = v2; }
+      if (h.bts == null || a.bts == null) { const [v1, v2] = getPairAfter(`${homeTeam} BTS matches at home`, `${awayTeam} BTS matches away`); if (h.bts == null) h.bts = v1; if (a.bts == null) a.bts = v2; }
     }
 
     function extractMultigoalDistribution(lines) {
       const idx = lines.findIndex(l => l === "Scored + Conceded per match");
       if (idx === -1) return { home01: null, away01: null, home23: null, away23: null, home24: null, away24: null, home4p: null, away4p: null };
       const block = lines.slice(idx, idx + 45).join(" ");
-
       const getPair = (label) => {
         const re = new RegExp("(\\d+)%\\s*\\d+%\\s*" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\d+%\\s*(\\d+)%", "i");
         const m = block.match(re);
         return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [null, null];
       };
-
       const [home01, away01] = getPair("Total = 0 or 1");
       const [home23, away23] = getPair("Total = 2 or 3");
       const [home4, away4] = getPair("Total = 4");
       const [home4p, away4p] = getPair("Total = 4+");
-
       return {
-        home01, away01,
-        home23, away23,
-        home24: (home23 !== null && home4 !== null) ? Math.min(100, home23 + home4) : null,
-        away24: (away23 !== null && away4 !== null) ? Math.min(100, away23 + away4) : null,
+        home01, away01, home23, away23,
+        home24: (home23 != null && home4 != null) ? Math.min(100, home23 + home4) : null,
+        away24: (away23 != null && away4 != null) ? Math.min(100, away23 + away4) : null,
         home4p, away4p
       };
     }
@@ -1052,11 +1528,9 @@
       const idx = lines.findIndex(l => l === "Corner statistics");
       if (idx === -1) return { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null };
       const block = lines.slice(idx, idx + 45).join(" ");
-
       const forMatch = block.match(/(\d+\.\d+)\s*\d+\.\d+\s*Avg Corners For\s*\d+\.\d+\s*(\d+\.\d+)/i);
       const totMatch = block.match(/(\d+\.\d+)\s*\d+\.\d+\s*AVG Total \(F\+A\)\s*\d+\.\d+\s*(\d+\.\d+)/i);
       const o85Match = block.match(/(\d+)%\s*\d+%\s*Total Over 8\.5\s*\d+%\s*(\d+)%/i);
-
       return {
         homeFor: forMatch ? parseFloat(forMatch[1]) : null,
         awayFor: forMatch ? parseFloat(forMatch[2]) : null,
@@ -1069,13 +1543,57 @@
 
     function extractHTStats(lines) {
       const idx = lines.findIndex(l => l === "Goal statistics");
-      if (idx === -1) return { homeO05: null, awayO05: null };
+      if (idx === -1) return { homeO05: null, awayO05: null, homeO15: null, awayO15: null };
       const block = lines.slice(idx, idx + 65).join(" ");
-      const m = block.match(/(\d+)%\s*\d+%\s*GF\+GA > 0\.5 at HT\s*\d+%\s*(\d+)%/i);
+      const m05 = block.match(/(\d+)%\s*\d+%\s*GF\+GA > 0\.5 at HT\s*\d+%\s*(\d+)%/i);
+      const m15 = block.match(/(\d+)%\s*\d+%\s*GF\+GA > 1\.5 at HT\s*\d+%\s*(\d+)%/i);
       return {
-        homeO05: m ? parseInt(m[1], 10) : null,
-        awayO05: m ? parseInt(m[2], 10) : null
+        homeO05: m05 ? parseInt(m05[1], 10) : null,
+        awayO05: m05 ? parseInt(m05[2], 10) : null,
+        homeO15: m15 ? parseInt(m15[1], 10) : null,
+        awayO15: m15 ? parseInt(m15[2], 10) : null
       };
+    }
+
+    function extractHTLeadStats(lines, homeTeam, awayTeam) {
+      const res = { homeLeadHT: null, homeDrawHT: null, homeTrailHT: null, awayLeadHT: null, awayDrawHT: null, awayTrailHT: null, home0_15: null, away0_15: null };
+      const ltIdx = lines.findIndex(l => l === "Leading and Trailing");
+      if (ltIdx !== -1) {
+        const homeBlock = lines.slice(ltIdx, ltIdx + 40).join(" ");
+        const awayBlock = lines.slice(ltIdx + 30, ltIdx + 80).join(" ");
+        const hLead = homeBlock.match(/Team was leading at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        const hDraw = homeBlock.match(/Team and Opponent level at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        const hTrail = homeBlock.match(/Opponent was leading at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        if (hLead) res.homeLeadHT = parseInt(hLead[1], 10);
+        if (hDraw) res.homeDrawHT = parseInt(hDraw[1], 10);
+        if (hTrail) res.homeTrailHT = parseInt(hTrail[1], 10);
+
+        const aLead = awayBlock.match(/Team was leading at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        const aDraw = awayBlock.match(/Team and Opponent level at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        const aTrail = awayBlock.match(/Opponent was leading at HT\s*\d+\s*\/\s*\d+\s*(\d+)%/i);
+        if (aLead) res.awayLeadHT = parseInt(aLead[1], 10);
+        if (aDraw) res.awayDrawHT = parseInt(aDraw[1], 10);
+        if (aTrail) res.awayTrailHT = parseInt(aTrail[1], 10);
+      }
+
+      // Gol 0-15' (Home vs Away)
+      const gtIdx = lines.findIndex(l => l === "Goal times");
+      if (gtIdx !== -1) {
+        const slice = lines.slice(gtIdx, gtIdx + 120);
+        const hHomeIdx = slice.findIndex((l, i) => i > 10 && l === "Home");
+        const aAwayIdx = slice.findIndex((l, i) => i > 10 && l === "Away");
+        if (hHomeIdx !== -1) {
+          const b = slice.slice(hHomeIdx, hHomeIdx + 15).join(" ");
+          const m = b.match(/0-15\s*GF\s*(\d+)\s*GA\s*(\d+)/i);
+          if (m) res.home0_15 = `${m[1]} fatti / ${m[2]} subiti`;
+        }
+        if (aAwayIdx !== -1) {
+          const b = slice.slice(aAwayIdx, aAwayIdx + 15).join(" ");
+          const m = b.match(/0-15\s*GF\s*(\d+)\s*GA\s*(\d+)/i);
+          if (m) res.away0_15 = `${m[1]} fatti / ${m[2]} subiti`;
+        }
+      }
+      return res;
     }
 
     function extractRecentHomeAway(lines, homeTeam, awayTeam) {
@@ -1085,66 +1603,27 @@
       const end = lines.findIndex((l, i) => i > start && l === "Points");
       if (start === -1 || end === -1) return { home, away };
 
-      // Analizza riga per riga il blocco "Latest AT HOME" / "Latest AWAY"
       for (let i = start + 1; i < end; i++) {
         const line = lines[i];
         if (line === "Latest AWAY" || line === homeTeam || line === awayTeam) continue;
 
-        // Caso Casa: es. "28 Nov\tPSG - Lorient\t2:0" oppure "28 Nov PSG - Lorient 2:0"
         const hMatch = line.match(/(?:\d{1,2}\s+[A-Za-z]{3}\s+)?([A-Z0-9]{2,4})\s*-\s*([A-Za-z0-9\s.'-]+?)\s+(\d+:\d+)$/);
         if (hMatch && hMatch[1] !== "HOME" && hMatch[1] !== "AWAY") {
           const opp = hMatch[2].trim();
           const score = hMatch[3];
           const [g1, g2] = score.split(":").map(Number);
-          const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
-          home.push({ text: `${homeTeam} - ${opp}`, score, res });
+          home.push({ text: `${homeTeam} - ${opp}`, score, res: g1 > g2 ? "V" : (g1 === g2 ? "N" : "P") });
           continue;
         }
 
-        // Caso Trasferta: es. "1:0\tBrest - PFC\t27 Nov" oppure "1:0 Brest - PFC 27 Nov"
         const aMatch = line.match(/^(\d+:\d+)\s+([A-Za-z0-9\s.'-]+?)\s*-\s*([A-Z0-9]{2,4})(?:\s+\d{1,2}\s+[A-Za-z]{3})?$/);
         if (aMatch && aMatch[3] !== "HOME" && aMatch[3] !== "AWAY") {
           const score = aMatch[1];
           const opp = aMatch[2].trim();
           const [g1, g2] = score.split(":").map(Number);
-          const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
-          away.push({ text: `${opp} - ${awayTeam}`, score, res });
+          away.push({ text: `${opp} - ${awayTeam}`, score, res: g2 > g1 ? "V" : (g1 === g2 ? "N" : "P") });
         }
       }
-
-      // Paracadute se il testo fosse incollato su una sola riga senza a capo
-      if (!home.length || !away.length) {
-        const cleanBlock = lines.slice(start + 1, end)
-          .filter(l => l !== "Latest AWAY" && l !== homeTeam && l !== awayTeam)
-          .join(" ")
-          .replace(/\s+/g, " ");
-
-        if (!home.length) {
-          const hRe = /(?:\d{1,2}\s+[A-Za-z]{3}\s+)([A-Z0-9]{2,4})\s*-\s*([A-Za-z0-9\s.'-]+?)\s+(\d+:\d+)/g;
-          let m;
-          while ((m = hRe.exec(cleanBlock)) !== null) {
-            if (m[1] === "HOME" || m[1] === "AWAY") continue;
-            const opp = m[2].trim();
-            const score = m[3];
-            const [g1, g2] = score.split(":").map(Number);
-            const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
-            home.push({ text: `${homeTeam} - ${opp}`, score, res });
-          }
-        }
-        if (!away.length) {
-          const aRe = /(\d+:\d+)\s+([A-Za-z0-9\s.'-]+?)\s*-\s*([A-Z0-9]{2,4})(?=\s+\d{1,2}\s+[A-Za-z]{3}|\s*$)/g;
-          let m;
-          while ((m = aRe.exec(cleanBlock)) !== null) {
-            if (m[3] === "HOME" || m[3] === "AWAY") continue;
-            const score = m[1];
-            const opp = m[2].trim();
-            const [g1, g2] = score.split(":").map(Number);
-            const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
-            away.push({ text: `${opp} - ${awayTeam}`, score, res });
-          }
-        }
-      }
-
       return { home: home.slice(0, 5), away: away.slice(0, 5) };
     }
 
@@ -1157,21 +1636,13 @@
       }
       list.forEach(item => {
         const li = document.createElement("li");
-        li.innerHTML = `
-          <span>${item.text}</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <strong>${item.score}</strong>
-            <span class="res-badge res-${item.res}">${item.res}</span>
-          </div>
-        `;
+        li.innerHTML = `<span>${item.text}</span><div style="display:flex; align-items:center; gap:8px;"><strong>${item.score}</strong><span class="res-badge res-${item.res}">${item.res}</span></div>`;
         ul.appendChild(li);
       });
     }
 
     function translateTrend(text) {
       let t = text.replace(/^([A-Za-z0-9\s.'-]+?)'s\s+/, "$1: ");
-
-      // Imbattendibilità / Vittorie / Sconfitte / Pareggi
       t = t.replace(/have been undefeated in their last (\d+) home matches/i, "è imbattuta nelle ultime $1 gare in casa");
       t = t.replace(/have been undefeated in their last (\d+) away matches/i, "è imbattuta nelle ultime $1 trasferte");
       t = t.replace(/have been undefeated in their last (\d+) matches/i, "è imbattuta da $1 partite");
@@ -1190,8 +1661,6 @@
       t = t.replace(/have lost (?:each of |all of )?their (\d+) away matches/i, "ha perso tutte le $1 partite in trasferta");
       t = t.replace(/have failed to win in their (\d+) matches/i, "non ha mai vinto nelle $1 partite giocate");
       t = t.replace(/have failed to win in their last (\d+) matches/i, "non vince da $1 partite");
-
-      // Gol fatti / subiti / porta inviolata
       t = t.replace(/have kept a clean sheet in their last (\d+) home matches/i, "ha mantenuto la porta inviolata nelle ultime $1 gare in casa");
       t = t.replace(/have kept a clean sheet in their last (\d+) away matches/i, "ha mantenuto la porta inviolata nelle ultime $1 trasferte");
       t = t.replace(/have kept a clean sheet in their last (\d+) matches/i, "ha mantenuto la porta inviolata nelle ultime $1 partite");
@@ -1204,8 +1673,6 @@
       t = t.replace(/failed to keep a clean sheet in (?:all|each) of their last (\d+) matches/i, "subisce gol da $1 partite consecutive");
       t = t.replace(/failed to keep a clean sheet in (?:all|each) of their (\d+) matches/i, "ha sempre subito almeno 1 gol nelle $1 partite");
       t = t.replace(/(\d+) consecutive match(?:es)? where .*? failed to keep a clean sheet/i, "$1 partite consecutive subendo almeno 1 gol");
-
-      // Tempi e minuti
       t = t.replace(/have scored (\d+%) of their goals in the first half/i, "ha segnato il $1 dei propri gol nel 1° tempo");
       t = t.replace(/have scored (\d+%) of their goals in the second half/i, "ha segnato il $1 dei propri gol nel 2° tempo");
       t = t.replace(/have scored (\d+%) of their goals in the first 15 minutes/i, "ha segnato il $1 dei gol nei primi 15 minuti");
@@ -1214,8 +1681,6 @@
       t = t.replace(/(\d+%) of .*?conceded goals occurred in the second half/i, "il $1 dei gol subiti è arrivato nel 2° tempo");
       t = t.replace(/(\d+%) of .*?conceded goals occurred after the 75th minute/i, "il $1 dei gol subiti è arrivato dopo il 75'");
       t = t.replace(/(\d+%) of .*?conceded goals occurred in the first 15 minutes/i, "il $1 dei gol subiti è arrivato nei primi 15 minuti");
-
-      // Primo gol segnato / subito
       t = t.replace(/have scored the opening goal in (?:each|all) of their (\d+) home matches/i, "ha segnato il 1° gol in tutte le $1 gare interne");
       t = t.replace(/have scored the opening goal in (?:each|all) of their (\d+) away matches/i, "ha segnato il 1° gol in tutte le $1 trasferte");
       t = t.replace(/have scored the opening goal in (\d+%) of their (\d+) home matches/i, "ha segnato il 1° gol nel $1 delle $2 gare interne");
@@ -1223,8 +1688,6 @@
       t = t.replace(/have conceded the opening goal in (\d+%) of their (\d+) home matches/i, "ha subito il 1° gol nel $1 delle $2 gare interne");
       t = t.replace(/have conceded the opening goal in (\d+%) of their (\d+) away matches/i, "ha subito il 1° gol nel $1 delle $2 trasferte");
       t = t.replace(/have conceded the opening goal in each of their (\d+) away matches/i, "ha subito il 1° gol in tutte le $1 trasferte");
-
-      // Classifiche e ranking
       t = t.replace(/is leading the Points table/i, "è 1ª nella classifica generale");
       t = t.replace(/is leading the Form \(Last 8\) table/i, "è 1ª nella classifica forma ultime 8");
       t = t.replace(/is leading the Defence \(Last 8\) table/i, "ha la miglior difesa nelle ultime 8 giornate");
@@ -1248,8 +1711,6 @@
       t = t.replace(/is ranked at the bottom of the Offence table/i, "ha il peggior attacco del campionato");
       t = t.replace(/is ranked at the bottom of the.*Home table/i, "ha il peggior rendimento casalingo");
       t = t.replace(/is ranked at the bottom of the Offence Away table/i, "ha il peggior attacco esterno");
-
-      // Frasi comparative
       t = t.replace(/Points Per Game when conceding first is at ([0-9.]+), which is (\d+%) (better|worse) than the league average of ([0-9.]+)\.?/i,
         (_, v, pct, bw, avg) => `media punti quando subisce per prima: ${v} (${pct} ${bw === "better" ? "meglio" : "peggio"} della media del campionato di ${avg})`);
       t = t.replace(/Points Per Game when scoring first is at ([0-9.]+), which is (\d+%) (better|worse) than the league average of ([0-9.]+)\.?/i,
@@ -1278,7 +1739,6 @@
       t = t.replace(/have scored (\d+%) of their goals away\.?/i, "ha segnato il $1 dei propri gol in trasferta");
       t = t.replace(/(\d+%) of .*?points have been earned at home\.?/i, "il $1 dei suoi punti è stato conquistato in casa");
       t = t.replace(/All of .*?points have been earned at home\.?/i, "tutti i suoi punti sono stati conquistati solo in casa");
-
       return t;
     }
 
@@ -1287,10 +1747,7 @@
       const away = [];
       let bottomTrendsIdx = -1;
       for (let i = lines.length - 1; i >= 0; i--) {
-        if (lines[i] === "Trends") {
-          bottomTrendsIdx = i;
-          break;
-        }
+        if (lines[i] === "Trends") { bottomTrendsIdx = i; break; }
       }
       if (bottomTrendsIdx !== -1) {
         let currentSide = null;
@@ -1335,19 +1792,19 @@
       return `Over 2.5 nei precedenti: ${o25 ? o25[1] : "-"} • Gol (BTS) nei precedenti: ${bts ? bts[1] : "-"}`;
     }
 
-    function generateSignals(home, away, h, a, probCasa, probOspite, mg, corners, hRank, aRank, hForm8, aForm8) {
+    function generateSignals(home, away, h, a, probCasa, probOspite, mg, corners, ht) {
       const container = document.getElementById("signalsContainer");
       const summaryBox = document.getElementById("recapSummary");
       container.innerHTML = "";
       const signals = [];
 
-      const avgO15 = (h.o15 !== null && a.o15 !== null) ? Math.round((h.o15 + a.o15) / 2) : 0;
-      const avgO25 = (h.o25 !== null && a.o25 !== null) ? Math.round((h.o25 + a.o25) / 2) : 0;
-      const avgBts = (h.bts !== null && a.bts !== null) ? Math.round((h.bts + a.bts) / 2) : 0;
-      const avgMg24 = (mg.home24 !== null && mg.away24 !== null) ? Math.round((mg.home24 + mg.away24) / 2) : 0;
+      const avgO15 = (h.o15 != null && a.o15 != null) ? Math.round((h.o15 + a.o15) / 2) : 0;
+      const avgO25 = (h.o25 != null && a.o25 != null) ? Math.round((h.o25 + a.o25) / 2) : 0;
+      const avgBts = (h.bts != null && a.bts != null) ? Math.round((h.bts + a.bts) / 2) : 0;
+      const avgMg24 = (mg.home24 != null && mg.away24 != null) ? Math.round((mg.home24 + mg.away24) / 2) : 0;
 
       let recapParts = [];
-      if (h.ppg !== null && a.ppg !== null) {
+      if (h.ppg != null && a.ppg != null) {
         if (h.ppg - a.ppg >= 0.35) recapParts.push(`<strong>${home}</strong> favorita dal fattore campo (${h.ppg.toFixed(2)} PPG in casa vs ${a.ppg.toFixed(2)} PPG fuori di ${away}).`);
         else if (a.ppg - h.ppg >= 0.35) recapParts.push(`<strong>${away}</strong> nettamente più incisiva fuori casa (${a.ppg.toFixed(2)} PPG vs ${h.ppg.toFixed(2)} PPG interni di ${home}).`);
         else recapParts.push(`Match equilibrato sul piano dei punti (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori).`);
@@ -1357,75 +1814,77 @@
 
       if (probCasa >= 72) {
         signals.push({
-          type: "green",
-          tag: "Giocata Base",
+          type: "green", tag: "Giocata Base",
           title: `Segna ${home} (Over 0.5 Casa — ${probCasa}%)`,
           desc: `${home} va a segno nel ${100 - h.failedScore}% in casa e ${away} subisce gol nel ${100 - a.cleanSheet}% delle trasferte.`
         });
       }
       if (probOspite >= 72) {
         signals.push({
-          type: "green",
-          tag: "Giocata Base",
+          type: "green", tag: "Giocata Base",
           title: `Segna ${away} (Over 0.5 Ospite — ${probOspite}%)`,
           desc: `${away} segna nel ${100 - a.failedScore}% delle trasferte e ${home} subisce gol nel ${100 - h.cleanSheet}% in casa.`
         });
       }
 
-      if (h.ppg !== null && a.ppg !== null) {
+      if (h.ppg != null && a.ppg != null) {
         const diff = h.ppg - a.ppg;
         if (diff >= 0.35 && avgO15 >= 70) {
           signals.push({
-            type: "purple",
-            tag: "Combo Consigliata",
+            type: "purple", tag: "Combo Consigliata",
             title: `Combo 1X + Over 1.5 (oppure 1X + MG 1-4)`,
             desc: `${home} perde raramente in casa (${h.defeats}% sconfitte) e l'Over 1.5 incrociato è al ${avgO15}%.`
           });
         }
         if (diff >= 0.45 && avgBts >= 60 && probOspite >= 65) {
           signals.push({
-            type: "purple",
-            tag: "Combo Quota Alta",
+            type: "purple", tag: "Combo Quota Alta",
             title: `Combo 1 + Gol (oppure 1X + Gol)`,
             desc: `${home} superiore in casa (${h.wins}% vittorie) ma concede spesso (${100 - h.cleanSheet}%), con ${away} che segna regolarmente fuori.`
           });
         }
         if (a.ppg - h.ppg >= 0.35 && avgO15 >= 70) {
           signals.push({
-            type: "purple",
-            tag: "Combo Consigliata",
+            type: "purple", tag: "Combo Consigliata",
             title: `Combo X2 + Over 1.5 (oppure X2 + Segna Ospite)`,
             desc: `${away} rende bene fuori (${a.ppg.toFixed(2)} PPG) in una gara da almeno 2 gol (${avgO15}% incrociato).`
           });
         }
         if (a.ppg - h.ppg >= 0.45 && avgBts >= 60 && probCasa >= 65) {
           signals.push({
-            type: "purple",
-            tag: "Combo Quota Alta",
+            type: "purple", tag: "Combo Quota Alta",
             title: `Combo 2 + Gol (oppure X2 + Gol)`,
             desc: `${away} favorito fuori casa, ma ${home} segna comunque nel ${100 - h.failedScore}% delle gare interne.`
           });
         }
       }
 
+      if (ht && ht.homeO05 != null && ht.awayO05 != null) {
+        const avgHt05 = Math.round((ht.homeO05 + ht.awayO05) / 2);
+        if (avgHt05 >= 75) {
+          signals.push({
+            type: "green", tag: "Segnale 1° Tempo",
+            title: `Over 0.5 1° Tempo (${avgHt05}% incrociato)`,
+            desc: `Almeno 1 gol prima dell'intervallo nell'${ht.homeO05}% delle gare interne di ${home} e nel ${ht.awayO05}% delle esterne di ${away}.`
+          });
+        }
+      }
+
       if (avgO25 >= 62) {
         signals.push({
-          type: "green",
-          tag: "Mercato Gol",
+          type: "green", tag: "Mercato Gol",
           title: `Over 2.5 / Multigol 2-4 (${avgO25}% Over 2.5)`,
           desc: `Media gol alta: ${home} fa Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
         });
       } else if (avgO15 >= 75) {
         signals.push({
-          type: "green",
-          tag: "Mercato Gol",
+          type: "green", tag: "Mercato Gol",
           title: `Over 1.5 / Multigol 2-4 (${avgO15}% Over 1.5)`,
           desc: `Ottima continuità di reti: Over 1.5 al ${h.o15}% per ${home} e al ${a.o15}% per ${away}.`
         });
       } else if (avgO25 <= 35) {
         signals.push({
-          type: "red",
-          tag: "Allerta Under",
+          type: "red", tag: "Allerta Under",
           title: `Partita Bloccata — Under 2.5 / Multigol 1-3`,
           desc: `Over 2.5 incrociato solo al ${avgO25}%. Evitare Over alti e puntare su Multigol 1-3 o Under 2.5.`
         });
@@ -1433,8 +1892,7 @@
 
       if (avgMg24 >= 65 && avgO25 < 62) {
         signals.push({
-          type: "green",
-          tag: "Specialità Multigol",
+          type: "green", tag: "Specialità Multigol",
           title: `Multigol 2-4 (${avgMg24}% incrociato)`,
           desc: `La fascia 2-4 gol copre la grande maggioranza dei risultati di entrambe le squadre.`
         });
@@ -1442,15 +1900,13 @@
 
       if (avgBts >= 62 && probCasa >= 70 && probOspite >= 70) {
         signals.push({
-          type: "green",
-          tag: "Entrambe Segnano",
+          type: "green", tag: "Entrambe Segnano",
           title: `Gol (BTS) Molto Probabile (${avgBts}% incrociato)`,
           desc: `Entrambe hanno ottime medie realizzative e difese perforabili nel rispettivo contesto.`
         });
       } else if (avgBts <= 38 || probCasa <= 48 || probOspite <= 48) {
         signals.push({
-          type: "red",
-          tag: "Rischio NoGol",
+          type: "red", tag: "Rischio NoGol",
           title: `Attenzione NoGol (Gol solo al ${avgBts}%)`,
           desc: `Almeno una delle due squadre fatica parecchio a segnare (Segna Casa ${probCasa}%, Segna Ospite ${probOspite}%).`
         });
@@ -1458,8 +1914,7 @@
 
       if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0 || corners.homeTot >= 10.5) {
         signals.push({
-          type: "yellow",
-          tag: "Mercato Corner",
+          type: "yellow", tag: "Mercato Corner",
           title: `Over 8.5 Corner Totali (${(corners.homeTot || corners.awayTot).toFixed(2)}/gara)`,
           desc: `Media corner elevata nelle partite di ${home} (${corners.homeTot} a partita).`
         });
@@ -1468,11 +1923,7 @@
       signals.forEach(s => {
         const div = document.createElement("div");
         div.className = `signal-box ${s.type}`;
-        div.innerHTML = `
-          <div class="signal-tag">${s.tag}</div>
-          <div class="signal-title">${s.title}</div>
-          <div class="signal-desc">${s.desc}</div>
-        `;
+        div.innerHTML = `<div class="signal-tag">${s.tag}</div><div class="signal-title">${s.title}</div><div class="signal-desc">${s.desc}</div>`;
         container.appendChild(div);
       });
     }
@@ -1487,7 +1938,7 @@
       savedPicks.push({ match: matchName, pick });
       localStorage.setItem("betstats_picks", JSON.stringify(savedPicks));
       document.getElementById("pickInput").value = "";
-      clearInput();
+      if (currentTab === "soccerstats") clearSoccerStats();
       renderSavedPicks();
     }
 
@@ -1515,13 +1966,7 @@
       savedPicks.forEach((item, i) => {
         const div = document.createElement("div");
         div.className = "saved-item";
-        div.innerHTML = `
-          <div>
-            <div class="saved-match">${i + 1}. ${item.match}</div>
-            <div class="saved-pick">→ ${item.pick}</div>
-          </div>
-          <button class="btn-danger" onclick="removePick(${i})">✕</button>
-        `;
+        div.innerHTML = `<div><div class="saved-match">${i + 1}. ${item.match}</div><div class="saved-pick">→ ${item.pick}</div></div><button class="btn-danger" onclick="removePick(${i})">✕</button>`;
         list.appendChild(div);
       });
     }
