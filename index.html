@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BetStats Pro — Analizzatore Schedine SoccerStats</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    header h1 span { color: var(--accent); }
+    header p { color: var(--muted); font-size: 0.9rem; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 110px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 12px;
+      font-size: 0.85rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-green { background: var(--green); color: #06281e; }
+    .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Match Header */
+    .match-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .team-box { flex: 1; min-width: 180px; }
+    .team-box.away { text-align: right; }
+    @media (max-width: 600px) { .team-box.away { text-align: left; } }
+    .team-name { font-size: 1.35rem; font-weight: 800; color: #fff; }
+    .team-meta { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .vs-badge {
+      background: var(--surface-2);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    /* Advice Signals */
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .signal-box {
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+    .signal-box.green { background: var(--green-bg); border-color: rgba(16,185,129,0.4); }
+    .signal-box.yellow { background: var(--yellow-bg); border-color: rgba(245,158,11,0.4); }
+    .signal-box.red { background: var(--red-bg); border-color: rgba(239,68,68,0.4); }
+    .signal-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+      display: inline-block;
+    }
+    .signal-box.green .signal-tag { color: var(--green); }
+    .signal-box.yellow .signal-tag { color: var(--yellow); }
+    .signal-box.red .signal-tag { color: var(--red); }
+    .signal-title { font-weight: 700; font-size: 0.98rem; color: #fff; margin-bottom: 4px; }
+    .signal-desc { font-size: 0.85rem; color: #cbd5e1; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    th:first-child, td:first-child { text-align: left; font-weight: 600; color: #e2e8f0; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; background: rgba(15,23,42,0.4); }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    .pill-high { background: var(--green-bg); color: var(--green); }
+    .pill-mid { background: var(--yellow-bg); color: var(--yellow); }
+    .pill-low { background: var(--red-bg); color: var(--red); }
+
+    /* Recent matches */
+    .form-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 700px) { .form-cols { grid-template-columns: 1fr; } }
+    .match-list { list-style: none; }
+    .match-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: var(--bg);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
+    .res-badge {
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      min-width: 24px;
+      text-align: center;
+    }
+    .res-V { background: var(--green); color: #052e16; }
+    .res-N { background: var(--yellow); color: #451a03; }
+    .res-P { background: var(--red); color: #450a0a; }
+
+    /* Note & Schedina Sidebar */
+    .note-box {
+      position: sticky;
+      top: 20px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .saved-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .saved-match { font-size: 0.85rem; font-weight: 700; color: #fff; }
+    .saved-pick { font-size: 0.82rem; color: var(--green); font-weight: 700; margin-top: 2px; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>BetStats <span>Pro</span></h1>
+        <p>Incolla da SoccerStats (Ctrl+A → Ctrl+C) e ottieni subito analisi tradotta, semafori e promemoria Sisal</p>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- COLONNA SINISTRA: INPUT E CRUSCOTTO -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>1. Incolla qui il testo della partita da SoccerStats</span>
+          </div>
+          <textarea id="rawInput" placeholder="Vai sulla pagina della partita su SoccerStats.com, premi Ctrl+A (o Cmd+A), poi Ctrl+C (o Cmd+C) e incolla qui..."></textarea>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="analyzeData()">Analizza Partita</button>
+            <button class="btn-secondary" onclick="clearInput()">Pulisci Box</button>
+          </div>
+        </div>
+
+        <div id="dashboard" class="hidden">
+          <!-- BANNER PARTITA -->
+          <div class="match-banner">
+            <div class="team-box home">
+              <div class="team-name" id="homeName">Squadra Casa</div>
+              <div class="team-meta" id="homeMeta">-</div>
+            </div>
+            <div class="vs-badge" id="matchDate">VS</div>
+            <div class="team-box away">
+              <div class="team-name" id="awayName">Squadra Trasferta</div>
+              <div class="team-meta" id="awayMeta">-</div>
+            </div>
+          </div>
+
+          <!-- SEMAFORI E CONSIGLI -->
+          <div class="card">
+            <div class="card-title"><span>Semaforo Statistico & Segnali Chiave</span></div>
+            <div class="signals-grid" id="signalsContainer"></div>
+          </div>
+
+          <!-- TABELLA CONFRONTO CASA VS TRASFERTA -->
+          <div class="card">
+            <div class="card-title"><span>Confronto Statistiche: Casa vs Trasferta</span></div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Statistica (Tradotta)</th>
+                    <th id="thHome">Casa</th>
+                    <th id="thAway">Trasferta</th>
+                    <th>Media Incrociata</th>
+                  </tr>
+                </thead>
+                <tbody id="statsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ULTIMI RISULTATI SPECIFICI CASA / TRASFERTA -->
+          <div class="card">
+            <div class="card-title"><span>Ultimi Risultati Specifici (Casa vs Trasferta) e Generali</span></div>
+            <div class="form-cols">
+              <div>
+                <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblHomeRecent">Ultime in Casa</h4>
+                <ul class="match-list" id="homeRecentList"></ul>
+              </div>
+              <div>
+                <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblAwayRecent">Ultime in Trasferta</h4>
+                <ul class="match-list" id="awayRecentList"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATISTICHE AGGIUNTIVE: CORNER, MINUTI, STRISCE -->
+          <div class="card">
+            <div class="card-title"><span>Dettagli Extra: Primo Tempo, Corner e Precedenti</span></div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Indicatore</th>
+                    <th id="thHomeExtra">Casa</th>
+                    <th id="thAwayExtra">Trasferta</th>
+                  </tr>
+                </thead>
+                <tbody id="extraTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLONNA DESTRA: APPUNTO PER SISAL -->
+      <div>
+        <div class="card note-box">
+          <div class="card-title"><span>2. Appunto Esito per Sisal</span></div>
+          <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+            Scrivi cosa hai deciso di giocare su questa partita per non dimenticarlo quando apri Sisal.
+          </p>
+          <input type="text" id="pickInput" placeholder="Es. 1X + Over 1.5, Gol, 1..." />
+          <div class="quick-chips">
+            <span class="chip" onclick="setPick('1')">1</span>
+            <span class="chip" onclick="setPick('X')">X</span>
+            <span class="chip" onclick="setPick('2')">2</span>
+            <span class="chip" onclick="setPick('1X')">1X</span>
+            <span class="chip" onclick="setPick('X2')">X2</span>
+            <span class="chip" onclick="setPick('Gol')">Gol</span>
+            <span class="chip" onclick="setPick('NoGol')">NoGol</span>
+            <span class="chip" onclick="setPick('Over 1.5')">Over 1.5</span>
+            <span class="chip" onclick="setPick('Over 2.5')">Over 2.5</span>
+            <span class="chip" onclick="setPick('Under 2.5')">Under 2.5</span>
+            <span class="chip" onclick="setPick('Multigol 2-4')">MG 2-4</span>
+          </div>
+          <button class="btn-green" style="width:100%;" onclick="savePick()">+ Salva e Passa alla Prossima</button>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <div class="card-title">
+            <span>Lista Partite Scelte (<span id="savedCount">0</span>)</span>
+            <button class="btn-danger" onclick="clearAllPicks()">Svuota</button>
+          </div>
+          <div id="savedList"></div>
+          <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="copyList()">Copia Lista negli Appunti</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMatchTitle = "";
+    let savedPicks = JSON.parse(localStorage.getItem("betstats_picks") || "[]");
+
+    renderSavedPicks();
+
+    // Analisi automatica appena si incolla nel box
+    document.getElementById("rawInput").addEventListener("paste", () => {
+      setTimeout(analyzeData, 80);
+    });
+
+    function clearInput() {
+      document.getElementById("rawInput").value = "";
+      document.getElementById("dashboard").classList.add("hidden");
+    }
+
+    function setPick(val) {
+      const inp = document.getElementById("pickInput");
+      inp.value = inp.value ? inp.value + " + " + val : val;
+    }
+
+    function parseNumber(str) {
+      if (!str) return null;
+      const m = str.match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : null;
+    }
+
+    function analyzeData() {
+      const raw = document.getElementById("rawInput").value;
+      if (!raw || raw.trim().length < 50) return;
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // 1. Estrazione Nomi Squadre
+      let homeTeam = "Squadra Casa";
+      let awayTeam = "Squadra Trasferta";
+      const latestIdx = lines.findIndex(l => l.includes("(most recent first)"));
+      if (latestIdx !== -1 && lines[latestIdx + 1] && lines[latestIdx + 2]) {
+        homeTeam = lines[latestIdx + 1];
+        awayTeam = lines[latestIdx + 2];
+      }
+
+      // Data partita
+      let matchDateStr = "VS";
+      const dateLine = lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+/.test(l));
+      if (dateLine) matchDateStr = dateLine;
+
+      // 2. Estrazione Classifica e Forma Ultime 8
+      const standings = extractStandings(lines, "Points", "Form (Last 8)");
+      const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals");
+
+      const homeRank = standings[homeTeam] || { pos: "-", gp: "-", pts: "-" };
+      const awayRank = standings[awayTeam] || { pos: "-", gp: "-", pts: "-" };
+      const homeForm8 = form8[homeTeam] || { pts: "-" };
+      const awayForm8 = form8[awayTeam] || { pts: "-" };
+
+      // 3. Estrazione Statistiche Casa vs Trasferta ("Comparison with league average")
+      const homeComp = extractComparisonBlock(lines, `${homeTeam} (`);
+      const awayComp = extractComparisonBlock(lines, `${awayTeam} (`);
+
+      // 4. Estrazione Corner e Over HT dal blocco "Goal statistics" / "Corner statistics"
+      const cornerStats = extractCornerStats(lines);
+      const htOver05Home = extractPairMetric(lines, "GF+GA > 0.5 at HT", 0);
+      const htOver05Away = extractPairMetric(lines, "GF+GA > 0.5 at HT", 3);
+
+      // 5. Estrazione Ultimi Risultati Specifici Casa e Trasferta
+      const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
+
+      // 6. Precedenti (H2H)
+      const h2hSummary = extractH2H(lines, homeTeam, awayTeam);
+
+      // Aggiorna UI Header
+      currentMatchTitle = `${homeTeam} - ${awayTeam}`;
+      document.getElementById("homeName").textContent = homeTeam;
+      document.getElementById("awayName").textContent = awayTeam;
+      document.getElementById("matchDate").textContent = matchDateStr;
+      document.getElementById("homeMeta").textContent = `${homeRank.pos}° posto (${homeRank.pts} pt in ${homeRank.gp} gare) • Ultime 8: ${homeForm8.pts} pt`;
+      document.getElementById("awayMeta").textContent = `${awayRank.pos}° posto (${awayRank.pts} pt in ${awayRank.gp} gare) • Ultime 8: ${awayForm8.pts} pt`;
+
+      document.getElementById("thHome").textContent = `${homeTeam} (Casa)`;
+      document.getElementById("thAway").textContent = `${awayTeam} (Trasf.)`;
+      document.getElementById("thHomeExtra").textContent = `${homeTeam} (Casa)`;
+      document.getElementById("thAwayExtra").textContent = `${awayTeam} (Trasf.)`;
+      document.getElementById("lblHomeRecent").textContent = `Ultime in CASA — ${homeTeam}`;
+      document.getElementById("lblAwayRecent").textContent = `Ultime in TRASFERTA — ${awayTeam}`;
+
+      // Popola Tabella Principale
+      const metrics = [
+        { label: "Media Punti a Partita (PPG)", h: homeComp.ppg, a: awayComp.ppg, isPct: false },
+        { label: "% Vittorie", h: homeComp.wins, a: awayComp.wins, isPct: true },
+        { label: "% Pareggi", h: homeComp.draws, a: awayComp.draws, isPct: true },
+        { label: "% Sconfitte", h: homeComp.defeats, a: awayComp.defeats, isPct: true, invert: true },
+        { label: "Media Gol Fatti", h: homeComp.gf, a: awayComp.gf, isPct: false },
+        { label: "Media Gol Subiti", h: homeComp.ga, a: awayComp.ga, isPct: false },
+        { label: "Media Gol Totali Partita", h: homeComp.totGoals, a: awayComp.totGoals, isPct: false },
+        { label: "Porta Inviolata (Clean Sheet)", h: homeComp.cleanSheet, a: awayComp.cleanSheet, isPct: true },
+        { label: "Partite Senza Segnare", h: homeComp.failedScore, a: awayComp.failedScore, isPct: true, invert: true },
+        { label: "Over 1.5 Gol", h: homeComp.o15, a: awayComp.o15, isPct: true },
+        { label: "Over 2.5 Gol", h: homeComp.o25, a: awayComp.o25, isPct: true },
+        { label: "Over 3.5 Gol", h: homeComp.o35, a: awayComp.o35, isPct: true },
+        { label: "Gol (Entrambe Segnano - BTS)", h: homeComp.bts, a: awayComp.bts, isPct: true },
+        { label: "Segna per Prima (1° Gol)", h: homeComp.scoredFirst, a: awayComp.scoredFirst, isPct: true }
+      ];
+
+      const tbody = document.getElementById("statsTableBody");
+      tbody.innerHTML = "";
+      metrics.forEach(m => {
+        const hv = m.h !== null ? m.h : "-";
+        const av = m.a !== null ? m.a : "-";
+        let avgStr = "-";
+        if (m.h !== null && m.a !== null) {
+          const avg = (m.h + m.a) / 2;
+          avgStr = m.isPct ? Math.round(avg) + "%" : avg.toFixed(2);
+        }
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${m.label}</td>
+          <td>${formatVal(hv, m.isPct, m.invert)}</td>
+          <td>${formatVal(av, m.isPct, m.invert)}</td>
+          <td><strong>${avgStr}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Popola Tabella Extra
+      const extraBody = document.getElementById("extraTableBody");
+      extraBody.innerHTML = `
+        <tr>
+          <td>Media Corner a Favore</td>
+          <td><strong>${cornerStats.homeFor ?? "-"}</strong></td>
+          <td><strong>${cornerStats.awayFor ?? "-"}</strong></td>
+        </tr>
+        <tr>
+          <td>Media Corner Totali Partita</td>
+          <td>${cornerStats.homeTot ?? "-"}</td>
+          <td>${cornerStats.awayTot ?? "-"}</td>
+        </tr>
+        <tr>
+          <td>Over 8.5 Corner Totali</td>
+          <td>${formatVal(cornerStats.homeO85, true)}</td>
+          <td>${formatVal(cornerStats.awayO85, true)}</td>
+        </tr>
+        <tr>
+          <td>Over 0.5 Gol nel 1° Tempo</td>
+          <td>${formatVal(htOver05Home, true)}</td>
+          <td>${formatVal(htOver05Away, true)}</td>
+        </tr>
+        <tr>
+          <td>Precedenti Diretti (Storico Divisione)</td>
+          <td colspan="2" style="text-align:center; color:#cbd5e1;">${h2hSummary}</td>
+        </tr>
+      `;
+
+      // Popola Ultime Partite Casa / Trasferta
+      renderRecentList("homeRecentList", recentMatches.home);
+      renderRecentList("awayRecentList", recentMatches.away);
+
+      // Genera Consigli & Semafori
+      generateSignals(homeTeam, awayTeam, homeComp, awayComp, cornerStats, recentMatches);
+
+      document.getElementById("dashboard").classList.remove("hidden");
+    }
+
+    function formatVal(val, isPct, invert = false) {
+      if (val === "-" || val === null || val === undefined) return "-";
+      if (!isPct) return `<strong>${val.toFixed(2)}</strong>`;
+      let cls = "pill-mid";
+      if (!invert) {
+        if (val >= 65) cls = "pill-high";
+        else if (val <= 35) cls = "pill-low";
+      } else {
+        if (val <= 30) cls = "pill-high";
+        else if (val >= 55) cls = "pill-low";
+      }
+      return `<span class="pill ${cls}">${val}%</span>`;
+    }
+
+    function extractStandings(lines, startMarker, endMarker) {
+      const result = {};
+      const start = lines.findIndex(l => l === startMarker);
+      if (start === -1) return result;
+      for (let i = start + 1; i < lines.length; i++) {
+        if (lines[i].startsWith(endMarker)) break;
+        const m = lines[i].match(/^([A-Za-z0-9\s.'-]+?)(\d{1,2})(\d{1,3})$/);
+        if (m && m[1] !== "GPPts") {
+          const team = m[1].trim();
+          result[team] = {
+            pos: Object.keys(result).length + 1,
+            gp: m[2],
+            pts: m[3]
+          };
+        }
+      }
+      return result;
+    }
+
+    function extractComparisonBlock(lines, prefix) {
+      const idx = lines.findIndex(l => l.startsWith(prefix) && l.includes("vs league average"));
+      const data = {
+        ppg: null, wins: null, draws: null, defeats: null,
+        gf: null, ga: null, totGoals: null, cleanSheet: null,
+        failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null
+      };
+      if (idx === -1) return data;
+
+      const slice = lines.slice(idx, idx + 85);
+      const getVal = (label) => {
+        const i = slice.findIndex(l => l.toLowerCase() === label.toLowerCase());
+        return i !== -1 ? parseNumber(slice[i + 1]) : null;
+      };
+
+      data.ppg = getVal("points per game");
+      data.wins = getVal("% Wins");
+      data.draws = getVal("% Draws");
+      data.defeats = getVal("% Defeats");
+      data.gf = getVal("Goals scored per game");
+      data.ga = getVal("Goals conceded per game");
+      data.cleanSheet = getVal("% Clean sheets");
+      data.failedScore = getVal("% Failed To Score");
+      data.scoredFirst = getVal("Team scored first");
+      data.totGoals = getVal("Total goals per game");
+      data.o15 = getVal("% over 1.5 goals");
+      data.o25 = getVal("% over 2.5 goals");
+      data.o35 = getVal("% over 3.5 goals");
+      data.bts = getVal("both teams scored");
+      return data;
+    }
+
+    function extractCornerStats(lines) {
+      const idx = lines.findIndex(l => l === "Corner statistics");
+      if (idx === -1) return {};
+      const slice = lines.slice(idx, idx + 45);
+      const getPair = (label) => {
+        const i = slice.findIndex(l => l === label);
+        if (i === -1) return [null, null];
+        return [parseNumber(slice[i - 2]), parseNumber(slice[i + 2])];
+      };
+      const [homeFor, awayFor] = getPair("Avg Corners For");
+      const [homeTot, awayTot] = getPair("AVG Total (F+A)");
+      const [homeO85, awayO85] = getPair("Total Over 8.5");
+      return { homeFor, awayFor, homeTot, awayTot, homeO85, awayO85 };
+    }
+
+    function extractPairMetric(lines, label, offset) {
+      const idx = lines.findIndex(l => l === "Goal statistics");
+      if (idx === -1) return null;
+      const slice = lines.slice(idx, idx + 60);
+      const i = slice.findIndex(l => l === label);
+      if (i === -1) return null;
+      if (offset === 0) return parseNumber(slice[i - 2]);
+      return parseNumber(slice[i + 2]);
+    }
+
+    function extractRecentHomeAway(lines, homeTeam, awayTeam) {
+      const home = [];
+      const away = [];
+      const start = lines.findIndex(l => l === "Latest AT HOME");
+      const end = lines.findIndex(l => l === "Points");
+      if (start === -1 || end === -1) return { home, away };
+
+      const block = lines.slice(start, end).join(" ");
+      // Estrai tutti i punteggi nel formato X:Y con contesto
+      const regex = /([A-Za-z\s.'-]+?)\s*(\d+:\d+)\s*([A-Za-z\s.'-]+?)(?=\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|$)/g;
+      let match;
+      while ((match = regex.exec(block)) !== null) {
+        const left = match[1].replace(/^-\s*\d+\s+[A-Za-z]+/, "").replace(/^-/, "").trim();
+        const score = match[2];
+        const right = match[3].trim();
+        const [g1, g2] = score.split(":").map(Number);
+
+        // Verifica se coinvolge la squadra di casa o trasferta tramite sigla 3 lettere o nome
+        const hCode = homeTeam.substring(0, 3).toUpperCase();
+        const aCode = awayTeam.substring(0, 3).toUpperCase();
+
+        if (left.includes(hCode) || left.includes(homeTeam)) {
+          const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
+          home.push({ text: `${homeTeam} - ${right.replace(hCode, "").trim()}`, score, res });
+        } else if (right.includes(aCode) || right.includes(awayTeam)) {
+          const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
+          away.push({ text: `${left.replace(aCode, "").trim()} - ${awayTeam}`, score, res });
+        }
+      }
+      return { home: home.slice(0, 5), away: away.slice(0, 5) };
+    }
+
+    function renderRecentList(elId, list) {
+      const ul = document.getElementById(elId);
+      ul.innerHTML = "";
+      if (!list.length) {
+        ul.innerHTML = `<li style="color:var(--muted);">Nessun dettaglio isolato disponibile</li>`;
+        return;
+      }
+      list.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${item.text}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong>${item.score}</strong>
+            <span class="res-badge res-${item.res}">${item.res}</span>
+          </div>
+        `;
+        ul.appendChild(li);
+      });
+    }
+
+    function extractH2H(lines, homeTeam, awayTeam) {
+      const idx = lines.findIndex(l => l === "Stats on above matches");
+      if (idx === -1) return "Nessuno storico recente trovato nella pagina";
+      const slice = lines.slice(idx, idx + 20).join(" ");
+      const o25 = slice.match(/over 2\.5 goals:\s*\d+\s*(\d+%)/i);
+      const bts = slice.match(/both teams scored:\s*\d+\s*(\d+%)/i);
+      return `Over 2.5 nei precedenti: ${o25 ? o25[1] : "-"} • Gol (BTS) nei precedenti: ${bts ? bts[1] : "-"}`;
+    }
+
+    function generateSignals(home, away, h, a, corners, recent) {
+      const container = document.getElementById("signalsContainer");
+      container.innerHTML = "";
+      const signals = [];
+
+      // 1. Segnale Esito 1X2
+      if (h.ppg !== null && a.ppg !== null) {
+        const diff = h.ppg - a.ppg;
+        if (diff >= 0.40 && h.wins >= 40) {
+          signals.push({
+            type: "green",
+            tag: "Segno Favorito",
+            title: `Fattore Campo: 1 o 1X (${home})`,
+            desc: `${home} viaggia a ${h.ppg.toFixed(2)} punti/gara in casa (${h.wins}% vittorie), mentre ${away} fuori fa ${a.ppg.toFixed(2)} punti/gara (${a.defeats}% sconfitte).`
+          });
+        } else if (a.ppg - h.ppg >= 0.40 && a.wins >= 40) {
+          signals.push({
+            type: "green",
+            tag: "Colpo Esterno",
+            title: `Ospiti Favoriti: 2 o X2 (${away})`,
+            desc: `${away} ha un ottimo rendimento esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} debole in casa (${h.defeats}% sconfitte).`
+          });
+        } else {
+          signals.push({
+            type: "yellow",
+            tag: "Equilibrio 1X2",
+            title: "Partita Equilibrata — Evitare 1/2 Secco",
+            desc: `Differenza media punti minima (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori). Meglio valutare Doppia Chance o mercati Gol.`
+          });
+        }
+      }
+
+      // 2. Segnale Over / Under
+      if (h.o15 !== null && a.o15 !== null) {
+        const avgO15 = (h.o15 + a.o15) / 2;
+        const avgO25 = (h.o25 + a.o25) / 2;
+        if (avgO25 >= 62) {
+          signals.push({
+            type: "green",
+            tag: "Trend Gol Alti",
+            title: `Ottimo Over 2.5 (${Math.round(avgO25)}% incrociato)`,
+            desc: `Entrambe tendono a gare aperte: ${home} fa Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
+          });
+        } else if (avgO15 >= 70) {
+          signals.push({
+            type: "green",
+            tag: "Alta Affidabilità",
+            title: `Solido Over 1.5 (${Math.round(avgO15)}% incrociato)`,
+            desc: `Almeno 2 gol totali nel ${h.o15}% delle gare interne di ${home} e nel ${a.o15}% delle esterne di ${away}.`
+          });
+        } else if (avgO25 <= 35) {
+          signals.push({
+            type: "red",
+            tag: "Allerta Under",
+            title: `Rischio Gara Bloccata — Under 2.5 / 3.5`,
+            desc: `Media Over 2.5 bassa (${Math.round(avgO25)}%). ${home} e ${away} registrano molti punteggi chiusi.`
+          });
+        }
+      }
+
+      // 3. Segnale Gol / NoGol
+      if (h.bts !== null && a.bts !== null) {
+        const avgBts = (h.bts + a.bts) / 2;
+        if (avgBts >= 60 && h.failedScore <= 30 && a.failedScore <= 30) {
+          signals.push({
+            type: "green",
+            tag: "Segnale Gol (BTS)",
+            title: `Entrambe a Segno Probabile (${Math.round(avgBts)}%)`,
+            desc: `Sia ${home} che ${away} segnano e subiscono con regolarità nel rispettivo contesto casa/trasferta.`
+          });
+        } else if (avgBts <= 40 || h.failedScore >= 40 || a.failedScore >= 40) {
+          signals.push({
+            type: "red",
+            tag: "Attenzione NoGol",
+            title: `Alto Rischio NoGol (Gol solo al ${Math.round(avgBts)}%)`,
+            desc: `${home} non segna nel ${h.failedScore}% in casa (Clean sheet ${h.cleanSheet}%); ${away} non segna nel ${a.failedScore}% fuori.`
+          });
+        }
+      }
+
+      // 4. Segnale Corner
+      if (corners.homeFor >= 6.5) {
+        signals.push({
+          type: "green",
+          tag: "Mercato Corner",
+          title: `${home} Macina Corner (${corners.homeFor}/gara)`,
+          desc: `Media di ${corners.homeTot} corner totali nelle gare interne di ${home} (Over 8.5 al ${corners.homeO85}%).`
+        });
+      }
+
+      signals.forEach(s => {
+        const div = document.createElement("div");
+        div.className = `signal-box ${s.type}`;
+        div.innerHTML = `
+          <div class="signal-tag">${s.tag}</div>
+          <div class="signal-title">${s.title}</div>
+          <div class="signal-desc">${s.desc}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function savePick() {
+      const pick = document.getElementById("pickInput").value.trim();
+      if (!pick) {
+        alert("Scrivi prima l'esito scelto (es. Gol, 1X, Over 1.5)");
+        return;
+      }
+      const matchName = currentMatchTitle || "Partita senza nome";
+      savedPicks.push({ match: matchName, pick });
+      localStorage.setItem("betstats_picks", JSON.stringify(savedPicks));
+      document.getElementById("pickInput").value = "";
+      clearInput();
+      renderSavedPicks();
+    }
+
+    function removePick(index) {
+      savedPicks.splice(index, 1);
+      localStorage.setItem("betstats_picks", JSON.stringify(savedPicks));
+      renderSavedPicks();
+    }
+
+    function clearAllPicks() {
+      if (!savedPicks.length) return;
+      savedPicks = [];
+      localStorage.setItem("betstats_picks", JSON.stringify(savedPicks));
+      renderSavedPicks();
+    }
+
+    function renderSavedPicks() {
+      const list = document.getElementById("savedList");
+      document.getElementById("savedCount").textContent = savedPicks.length;
+      list.innerHTML = "";
+      if (!savedPicks.length) {
+        list.innerHTML = `<p style="font-size:0.82rem; color:var(--muted);">Nessuna partita salvata. Analizza e aggiungi le tue giocate.</p>`;
+        return;
+      }
+      savedPicks.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "saved-item";
+        div.innerHTML = `
+          <div>
+            <div class="saved-match">${i + 1}. ${item.match}</div>
+            <div class="saved-pick">→ ${item.pick}</div>
+          </div>
+          <button class="btn-danger" onclick="removePick(${i})">✕</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function copyList() {
+      if (!savedPicks.length) return;
+      const text = savedPicks.map((p, i) => `${i + 1}. ${p.match} -> ${p.pick}`).join("\n");
+      navigator.clipboard.writeText(text);
+      alert("Lista copiata negli appunti! Ora puoi incollarla dove vuoi o tenerla aperta mentre giochi su Sisal.");
+    }
+  </script>
+</body>
+</html>
