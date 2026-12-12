@@ -453,11 +453,14 @@
       const homeForm8 = form8[homeTeam] || { pts: "-" };
       const awayForm8 = form8[awayTeam] || { pts: "-" };
 
-      // 3. Statistiche Casa vs Trasferta (gestisce righe attaccate di Chrome!)
+      // 3. Statistiche Casa vs Trasferta (lettura completa senza tagli!)
       const homeComp = extractComparisonBlock(lines, homeTeam);
       const awayComp = extractComparisonBlock(lines, awayTeam);
 
-      // 4. Corner e Over HT (gestisce righe attaccate di Chrome!)
+      // Fallback sicuro dalla sezione "Teams scoring vs league average" se qualche valore Over/BTS mancasse
+      fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
+
+      // 4. Corner e Over HT
       const cornerStats = extractCornerStats(lines);
       const htStats = extractHTStats(lines);
 
@@ -587,7 +590,6 @@
         if (lines[i].startsWith(endMarker)) break;
         if (lines[i] !== "GPPts") block += lines[i] + "\n";
       }
-      // Gestisce sia righe separate che righe attaccate tipo "Arsenal1431"
       const regex = /([A-Za-z][A-Za-z\s.'-]+?)(\d{1,2})(\d{2,3})(?=\s|$|[A-Z])/g;
       let m;
       let pos = 1;
@@ -611,8 +613,15 @@
       const idx = lines.findIndex((l, i) => i >= searchStart && l.startsWith(teamName + " (") && l.includes("vs league average"));
       if (idx === -1) return data;
 
-      // Unisce il blocco in un'unica stringa per leggere valori anche se attaccati (es. "points per game1.331.56")
-      const block = lines.slice(idx, idx + 45).join(" ");
+      // Legge fino a "Goal times" o fino alla squadra successiva (fino a 80 righe)
+      let endIdx = lines.length;
+      for (let i = idx + 1; i < lines.length; i++) {
+        if (lines[i] === "Goal times" || (i > idx + 5 && lines[i].includes("vs league average"))) {
+          endIdx = i;
+          break;
+        }
+      }
+      const block = lines.slice(idx, endIdx).join(" ");
 
       const getFloat = (label) => {
         const re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+\\.\\d+)", "i");
@@ -643,12 +652,46 @@
       return data;
     }
 
+    function fillMissingOverBts(lines, homeTeam, awayTeam, h, a) {
+      const idx = lines.findIndex(l => l === "Teams scoring vs league average");
+      if (idx === -1) return;
+      const slice = lines.slice(idx, idx + 120);
+
+      const getPairAfter = (labelA, labelB) => {
+        const iA = slice.findIndex(l => l.toLowerCase().includes(labelA.toLowerCase()));
+        const iB = slice.findIndex(l => l.toLowerCase().includes(labelB.toLowerCase()));
+        const valA = (iA !== -1 && slice[iA + 1]) ? parseInt(slice[iA + 1], 10) : null;
+        const valB = (iB !== -1 && slice[iB + 1]) ? parseInt(slice[iB + 1], 10) : null;
+        return [isNaN(valA) ? null : valA, isNaN(valB) ? null : valB];
+      };
+
+      if (h.o15 === null || a.o15 === null) {
+        const [v1, v2] = getPairAfter(`${homeTeam} over 1.5 at home`, `${awayTeam} over 1.5 away`);
+        if (h.o15 === null) h.o15 = v1;
+        if (a.o15 === null) a.o15 = v2;
+      }
+      if (h.o25 === null || a.o25 === null) {
+        const [v1, v2] = getPairAfter(`${homeTeam} over 2.5 at home`, `${awayTeam} over 2.5 away`);
+        if (h.o25 === null) h.o25 = v1;
+        if (a.o25 === null) a.o25 = v2;
+      }
+      if (h.o35 === null || a.o35 === null) {
+        const [v1, v2] = getPairAfter(`${homeTeam} over 3.5 at home`, `${awayTeam} over 3.5 away`);
+        if (h.o35 === null) h.o35 = v1;
+        if (a.o35 === null) a.o35 = v2;
+      }
+      if (h.bts === null || a.bts === null) {
+        const [v1, v2] = getPairAfter(`${homeTeam} BTS matches at home`, `${awayTeam} BTS matches away`);
+        if (h.bts === null) h.bts = v1;
+        if (a.bts === null) a.bts = v2;
+      }
+    }
+
     function extractCornerStats(lines) {
       const idx = lines.findIndex(l => l === "Corner statistics");
       if (idx === -1) return { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null };
-      const block = lines.slice(idx, idx + 25).join(" ");
+      const block = lines.slice(idx, idx + 30).join(" ");
 
-      // Formato Chrome: "2.503.36Avg Corners For5.295.00" -> prima cifra = Casa (home), ultima cifra = Trasferta (away)
       const forMatch = block.match(/(\d+\.\d+)\d+\.\d+Avg Corners For\d+\.\d+(\d+\.\d+)/i);
       const totMatch = block.match(/(\d+\.\d+)\d+\.\d+AVG Total \(F\+A\)\d+\.\d+(\d+\.\d+)/i);
       const o85Match = block.match(/(\d+)%\d+%Total Over 8\.5\d+%(\d+)%/i);
@@ -666,8 +709,7 @@
     function extractHTStats(lines) {
       const idx = lines.findIndex(l => l === "Goal statistics");
       if (idx === -1) return { homeO05: null, awayO05: null };
-      const block = lines.slice(idx, idx + 35).join(" ");
-      // Formato Chrome: "83%93%GF+GA > 0.5 at HT71%50%" -> 83% è Casa (Home), 50% è Trasferta (Away)
+      const block = lines.slice(idx, idx + 45).join(" ");
       const m = block.match(/(\d+)%\d+%GF\+GA > 0\.5 at HT\d+%(\d+)%/i);
       return {
         homeO05: m ? parseInt(m[1], 10) : null,
@@ -686,22 +728,20 @@
       const hCode = homeTeam.substring(0, 3).toUpperCase();
       const aCode = awayTeam.substring(0, 3).toUpperCase();
 
-      // Estrae partite in casa: es. "IPSAston Villa - 2:2"
       const homeRe = new RegExp(hCode + "([A-Za-z\\s.'-]+?)\\s*-?\\s*(\\d+:\\d+)", "g");
       let m;
       while ((m = homeRe.exec(block)) !== null) {
-        const opp = m[1].trim();
+        const opp = m[1].replace(/^-+/, "").trim();
         const score = m[2];
         const [g1, g2] = score.split(":").map(Number);
         const res = g1 > g2 ? "V" : (g1 === g2 ? "N" : "P");
         home.push({ text: `${homeTeam} - ${opp}`, score, res });
       }
 
-      // Estrae partite in trasferta: es. "0:1Brighton - NEW"
       const awayRe = new RegExp("(\\d+:\\d+)([A-Za-z\\s.'-]+?)\\s*-\\s*" + aCode, "g");
       while ((m = awayRe.exec(block)) !== null) {
         const score = m[1];
-        const opp = m[2].trim();
+        const opp = m[2].replace(/^-+/, "").trim();
         const [g1, g2] = score.split(":").map(Number);
         const res = g2 > g1 ? "V" : (g1 === g2 ? "N" : "P");
         away.push({ text: `${opp} - ${awayTeam}`, score, res });
@@ -733,24 +773,31 @@
     function extractTrends(lines, homeTeam, awayTeam) {
       const home = [];
       const away = [];
-      // Cerca la sezione "Trends" in fondo alla pagina (sempre presente e pulita!)
-      const bottomTrendsIdx = lines.findIndex((l, i) => i > 30 && l === "Trends");
+      // Trova l'ultima occorrenza della riga esatta "Trends" in fondo alla pagina
+      let bottomTrendsIdx = -1;
+      for (let i = lines.length - 1; i >= 0; i--) {
+        if (lines[i] === "Trends") {
+          bottomTrendsIdx = i;
+          break;
+        }
+      }
+
       if (bottomTrendsIdx !== -1) {
         let currentSide = "home";
         for (let i = bottomTrendsIdx + 1; i < lines.length; i++) {
           const line = lines[i];
-          if (line === homeTeam) { currentSide = "home"; continue; }
-          if (line === awayTeam) { currentSide = "away"; continue; }
+          if (line.toLowerCase() === homeTeam.toLowerCase()) { currentSide = "home"; continue; }
+          if (line.toLowerCase() === awayTeam.toLowerCase()) { currentSide = "away"; continue; }
           if (line.startsWith("- ")) {
             const text = line.substring(2);
-            const isBad = /worse|lost|failed|conceded/i.test(text) && !/better/i.test(text);
+            const isBad = /worse|lost|failed|conceded|bottom|low ranking/i.test(text) && !/better/i.test(text);
             const item = { text, type: isBad ? "down" : "up" };
             if (currentSide === "away") away.push(item);
             else home.push(item);
           }
         }
       }
-      return { home: home.slice(0, 6), away: away.slice(0, 6) };
+      return { home: home.slice(0, 7), away: away.slice(0, 7) };
     }
 
     function renderTrends(elId, list) {
@@ -785,19 +832,19 @@
       // 1. Segnale Esito 1X2
       if (h.ppg !== null && a.ppg !== null) {
         const diff = h.ppg - a.ppg;
-        if (diff >= 0.30 && h.wins >= 40) {
+        if (diff >= 0.40 && (h.wins >= 40 || a.defeats >= 70)) {
           signals.push({
             type: "green",
-            tag: "Segno Favorito",
-            title: `Fattore Campo: 1 o 1X (${home})`,
-            desc: `${home} fa ${h.ppg.toFixed(2)} PPG in casa (${h.wins}% vittorie) contro ${a.ppg.toFixed(2)} PPG di ${away} fuori (${a.defeats}% sconfitte).`
+            tag: "Fattore Campo",
+            title: `Segno 1 / 1X Favorito (${home})`,
+            desc: `${home} fa ${h.ppg.toFixed(2)} PPG in casa contro ${a.ppg.toFixed(2)} PPG di ${away} fuori (${a.defeats}% sconfitte esterne).`
           });
-        } else if (a.ppg - h.ppg >= 0.30 && a.wins >= 40) {
+        } else if (a.ppg - h.ppg >= 0.40 && a.wins >= 40) {
           signals.push({
             type: "green",
             tag: "Colpo Esterno",
             title: `Ospiti Favoriti: 2 o X2 (${away})`,
-            desc: `${away} ha un ottimo ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie; ultime 8: ${aForm8.pts} pt) contro un ${home} in difficoltà (ultime 8: ${hForm8.pts} pt).`
+            desc: `${away} ha un ottimo ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} debole in casa.`
           });
         } else {
           signals.push({
@@ -832,7 +879,7 @@
             type: "red",
             tag: "Allerta Under",
             title: `Rischio Gara Bloccata — Under 2.5 / 3.5`,
-            desc: `Media Over 2.5 bassa (${Math.round(avgO25)}%). Gare spesso tirate e con pochi gol.`
+            desc: `Media Over 2.5 molto bassa (${Math.round(avgO25)}%). ${home} in casa fa Over 2.5 solo nel ${h.o25}%.`
           });
         }
       }
@@ -845,9 +892,9 @@
             type: "green",
             tag: "Segnale Gol (BTS)",
             title: `Entrambe a Segno Probabile (${Math.round(avgBts)}%)`,
-            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne (${h.cleanSheet}% clean sheet) e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
+            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
           });
-        } else if (avgBts <= 40 || h.failedScore >= 40 || a.failedScore >= 40) {
+        } else if (avgBts <= 40 || h.failedScore >= 45 || a.failedScore >= 45) {
           signals.push({
             type: "red",
             tag: "Attenzione NoGol",
@@ -858,12 +905,12 @@
       }
 
       // 4. Segnale Corner
-      if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0) {
+      if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0 || corners.homeTot >= 10.5) {
         signals.push({
           type: "green",
           tag: "Mercato Corner",
           title: `Buona Media Corner (${(corners.homeTot || corners.awayTot).toFixed(2)}/gara)`,
-          desc: `${home} batte ${corners.homeFor} corner in casa; ${away} ne batte ${corners.awayFor} fuori.`
+          desc: `${home} registra ${corners.homeTot} corner totali nelle sue gare interne (Over 8.5 al ${corners.homeO85}%).`
         });
       }
 
