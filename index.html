@@ -30,10 +30,7 @@
       padding: 20px;
     }
 
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1280px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -45,13 +42,7 @@
       padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
-
-    header h1 {
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #fff;
-    }
+    header h1 { font-size: 1.45rem; font-weight: 800; color: #fff; }
     header h1 span { color: var(--accent); }
     header p { color: var(--muted); font-size: 0.9rem; }
 
@@ -61,10 +52,7 @@
       gap: 20px;
       align-items: start;
     }
-
-    @media (max-width: 980px) {
-      .grid-main { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 980px) { .grid-main { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--surface);
@@ -73,7 +61,6 @@
       padding: 18px;
       margin-bottom: 18px;
     }
-
     .card-title {
       font-size: 1rem;
       font-weight: 700;
@@ -96,16 +83,10 @@
       font-size: 0.85rem;
       resize: vertical;
       outline: none;
-      transition: border-color 0.2s;
     }
     textarea:focus { border-color: var(--accent); }
 
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
+    .btn-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 
     button {
       cursor: pointer;
@@ -114,7 +95,6 @@
       padding: 10px 16px;
       font-weight: 600;
       font-size: 0.9rem;
-      transition: opacity 0.15s, transform 0.1s;
     }
     button:active { transform: scale(0.98); }
     .btn-primary { background: var(--accent); color: #0f172a; }
@@ -122,7 +102,6 @@
     .btn-green { background: var(--green); color: #06281e; }
     .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); padding: 6px 10px; font-size: 0.8rem; }
 
-    /* Match Header */
     .match-banner {
       display: flex;
       justify-content: space-between;
@@ -149,7 +128,6 @@
       color: var(--accent);
     }
 
-    /* Advice Signals */
     .signals-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -177,17 +155,8 @@
     .signal-title { font-weight: 700; font-size: 0.98rem; color: #fff; margin-bottom: 4px; }
     .signal-desc { font-size: 0.85rem; color: #cbd5e1; }
 
-    /* Tables */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: center;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
     th:first-child, td:first-child { text-align: left; font-weight: 600; color: #e2e8f0; }
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; background: rgba(15,23,42,0.4); }
 
@@ -202,12 +171,7 @@
     .pill-mid { background: var(--yellow-bg); color: var(--yellow); }
     .pill-low { background: var(--red-bg); color: var(--red); }
 
-    /* Recent matches */
-    .form-cols {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
+    .form-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 700px) { .form-cols { grid-template-columns: 1fr; } }
     .match-list { list-style: none; }
     .match-list li {
@@ -232,11 +196,18 @@
     .res-N { background: var(--yellow); color: #451a03; }
     .res-P { background: var(--red); color: #450a0a; }
 
-    /* Note & Schedina Sidebar */
-    .note-box {
-      position: sticky;
-      top: 20px;
+    .trend-list { list-style: none; font-size: 0.83rem; }
+    .trend-list li {
+      padding: 7px 10px;
+      background: var(--bg);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      border-left: 3px solid var(--accent);
     }
+    .trend-list li.up { border-left-color: var(--green); }
+    .trend-list li.down { border-left-color: var(--red); }
+
+    .note-box { position: sticky; top: 20px; }
     input[type="text"] {
       width: 100%;
       background: var(--bg);
@@ -250,12 +221,7 @@
     }
     input[type="text"]:focus { border-color: var(--accent); }
 
-    .quick-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .chip {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -294,7 +260,7 @@
     </header>
 
     <div class="grid-main">
-      <!-- COLONNA SINISTRA: INPUT E CRUSCOTTO -->
+      <!-- COLONNA SINISTRA -->
       <div>
         <div class="card">
           <div class="card-title">
@@ -323,7 +289,7 @@
 
           <!-- SEMAFORI E CONSIGLI -->
           <div class="card">
-            <div class="card-title"><span>Semaforo Statistico & Segnali Chiave</span></div>
+            <div class="card-title"><span>Semaforo Statistico & Consigli Ragionati</span></div>
             <div class="signals-grid" id="signalsContainer"></div>
           </div>
 
@@ -347,7 +313,7 @@
 
           <!-- ULTIMI RISULTATI SPECIFICI CASA / TRASFERTA -->
           <div class="card">
-            <div class="card-title"><span>Ultimi Risultati Specifici (Casa vs Trasferta) e Generali</span></div>
+            <div class="card-title"><span>Ultimi Risultati Specifici (Casa vs Trasferta)</span></div>
             <div class="form-cols">
               <div>
                 <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblHomeRecent">Ultime in Casa</h4>
@@ -360,7 +326,22 @@
             </div>
           </div>
 
-          <!-- STATISTICHE AGGIUNTIVE: CORNER, MINUTI, STRISCE -->
+          <!-- TREND SOCCERSTATS -->
+          <div class="card" id="trendsCard">
+            <div class="card-title"><span>Trend e Segnali Rilevati da SoccerStats</span></div>
+            <div class="form-cols">
+              <div>
+                <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblHomeTrends">Trend Casa</h4>
+                <ul class="trend-list" id="homeTrendsList"></ul>
+              </div>
+              <div>
+                <h4 style="font-size:0.85rem; color:var(--accent); margin-bottom:8px;" id="lblAwayTrends">Trend Trasferta</h4>
+                <ul class="trend-list" id="awayTrendsList"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATISTICHE AGGIUNTIVE: CORNER, MINUTI, PRECEDENTI -->
           <div class="card">
             <div class="card-title"><span>Dettagli Extra: Primo Tempo, Corner e Precedenti</span></div>
             <div style="overflow-x:auto;">
@@ -384,9 +365,9 @@
         <div class="card note-box">
           <div class="card-title"><span>2. Appunto Esito per Sisal</span></div>
           <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
-            Scrivi cosa hai deciso di giocare su questa partita per non dimenticarlo quando apri Sisal.
+            Segna l'esito scelto per ricordarlo quando apri Sisal.
           </p>
-          <input type="text" id="pickInput" placeholder="Es. 1X + Over 1.5, Gol, 1..." />
+          <input type="text" id="pickInput" placeholder="Es. 1X + Over 1.5, Gol, 2..." />
           <div class="quick-chips">
             <span class="chip" onclick="setPick('1')">1</span>
             <span class="chip" onclick="setPick('X')">X</span>
@@ -421,7 +402,6 @@
 
     renderSavedPicks();
 
-    // Analisi automatica appena si incolla nel box
     document.getElementById("rawInput").addEventListener("paste", () => {
       setTimeout(analyzeData, 80);
     });
@@ -448,21 +428,30 @@
 
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-      // 1. Estrazione Nomi Squadre
+      // 1. Estrazione Nomi Squadre (cerca "(most recent first)" o "Squadra A vs Squadra B")
       let homeTeam = "Squadra Casa";
       let awayTeam = "Squadra Trasferta";
+
       const latestIdx = lines.findIndex(l => l.includes("(most recent first)"));
       if (latestIdx !== -1 && lines[latestIdx + 1] && lines[latestIdx + 2]) {
         homeTeam = lines[latestIdx + 1];
         awayTeam = lines[latestIdx + 2];
+      } else {
+        const vsLine = lines.find(l => /^[A-Za-z0-9\s.'-]+\s+vs\s+[A-Za-z0-9\s.'-]+$/i.test(l));
+        if (vsLine) {
+          const parts = vsLine.split(/\s+vs\s+/i);
+          homeTeam = parts[0].trim();
+          awayTeam = parts[1].trim();
+        }
       }
 
-      // Data partita
+      // Data partita (cerca la riga con orario tipo "Sat 12 Dec 2026 at 16:00")
       let matchDateStr = "VS";
-      const dateLine = lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+/.test(l));
+      const dateLine = lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+.*at\s+\d{2}:\d{2}/i.test(l))
+                    || lines.find(l => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\d+\s+[A-Za-z]{3}/i.test(l));
       if (dateLine) matchDateStr = dateLine;
 
-      // 2. Estrazione Classifica e Forma Ultime 8
+      // 2. Classifica e Forma Ultime 8
       const standings = extractStandings(lines, "Points", "Form (Last 8)");
       const form8 = extractStandings(lines, "Form (Last 8)", "Total Goals");
 
@@ -471,20 +460,23 @@
       const homeForm8 = form8[homeTeam] || { pts: "-" };
       const awayForm8 = form8[awayTeam] || { pts: "-" };
 
-      // 3. Estrazione Statistiche Casa vs Trasferta ("Comparison with league average")
-      const homeComp = extractComparisonBlock(lines, `${homeTeam} (`);
-      const awayComp = extractComparisonBlock(lines, `${awayTeam} (`);
+      // 3. Statistiche Casa vs Trasferta ("Comparison with league average")
+      const homeComp = extractComparisonBlock(lines, homeTeam);
+      const awayComp = extractComparisonBlock(lines, awayTeam);
 
-      // 4. Estrazione Corner e Over HT dal blocco "Goal statistics" / "Corner statistics"
+      // 4. Corner e Over HT
       const cornerStats = extractCornerStats(lines);
       const htOver05Home = extractPairMetric(lines, "GF+GA > 0.5 at HT", 0);
-      const htOver05Away = extractPairMetric(lines, "GF+GA > 0.5 at HT", 3);
+      const htOver05Away = extractPairMetric(lines, "GF+GA > 0.5 at HT", 1);
 
-      // 5. Estrazione Ultimi Risultati Specifici Casa e Trasferta
+      // 5. Ultimi Risultati Specifici Casa e Trasferta
       const recentMatches = extractRecentHomeAway(lines, homeTeam, awayTeam);
 
-      // 6. Precedenti (H2H)
-      const h2hSummary = extractH2H(lines, homeTeam, awayTeam);
+      // 6. Trend SoccerStats
+      const trends = extractTrends(lines, homeTeam, awayTeam);
+
+      // 7. Precedenti (H2H)
+      const h2hSummary = extractH2H(lines);
 
       // Aggiorna UI Header
       currentMatchTitle = `${homeTeam} - ${awayTeam}`;
@@ -500,6 +492,8 @@
       document.getElementById("thAwayExtra").textContent = `${awayTeam} (Trasf.)`;
       document.getElementById("lblHomeRecent").textContent = `Ultime in CASA — ${homeTeam}`;
       document.getElementById("lblAwayRecent").textContent = `Ultime in TRASFERTA — ${awayTeam}`;
+      document.getElementById("lblHomeTrends").textContent = `Trend — ${homeTeam}`;
+      document.getElementById("lblAwayTrends").textContent = `Trend — ${awayTeam}`;
 
       // Popola Tabella Principale
       const metrics = [
@@ -544,13 +538,13 @@
       extraBody.innerHTML = `
         <tr>
           <td>Media Corner a Favore</td>
-          <td><strong>${cornerStats.homeFor ?? "-"}</strong></td>
-          <td><strong>${cornerStats.awayFor ?? "-"}</strong></td>
+          <td><strong>${cornerStats.homeFor !== null ? cornerStats.homeFor.toFixed(2) : "-"}</strong></td>
+          <td><strong>${cornerStats.awayFor !== null ? cornerStats.awayFor.toFixed(2) : "-"}</strong></td>
         </tr>
         <tr>
           <td>Media Corner Totali Partita</td>
-          <td>${cornerStats.homeTot ?? "-"}</td>
-          <td>${cornerStats.awayTot ?? "-"}</td>
+          <td>${cornerStats.homeTot !== null ? cornerStats.homeTot.toFixed(2) : "-"}</td>
+          <td>${cornerStats.awayTot !== null ? cornerStats.awayTot.toFixed(2) : "-"}</td>
         </tr>
         <tr>
           <td>Over 8.5 Corner Totali</td>
@@ -572,8 +566,12 @@
       renderRecentList("homeRecentList", recentMatches.home);
       renderRecentList("awayRecentList", recentMatches.away);
 
+      // Popola Trend
+      renderTrends("homeTrendsList", trends.home);
+      renderTrends("awayTrendsList", trends.away);
+
       // Genera Consigli & Semafori
-      generateSignals(homeTeam, awayTeam, homeComp, awayComp, cornerStats, recentMatches);
+      generateSignals(homeTeam, awayTeam, homeComp, awayComp, cornerStats, homeRank, awayRank, homeForm8, awayForm8);
 
       document.getElementById("dashboard").classList.remove("hidden");
     }
@@ -611,13 +609,16 @@
       return result;
     }
 
-    function extractComparisonBlock(lines, prefix) {
-      const idx = lines.findIndex(l => l.startsWith(prefix) && l.includes("vs league average"));
+    function extractComparisonBlock(lines, teamName) {
       const data = {
         ppg: null, wins: null, draws: null, defeats: null,
         gf: null, ga: null, totGoals: null, cleanSheet: null,
         failedScore: null, scoredFirst: null, o15: null, o25: null, o35: null, bts: null
       };
+      // Cerca la sezione "Comparison with league average" e poi il blocco della squadra
+      const compStart = lines.findIndex(l => l === "Comparison with league average");
+      const searchStart = compStart !== -1 ? compStart : 0;
+      const idx = lines.findIndex((l, i) => i >= searchStart && l.startsWith(teamName + " (") && l.includes("vs league average"));
       if (idx === -1) return data;
 
       const slice = lines.slice(idx, idx + 85);
@@ -645,7 +646,7 @@
 
     function extractCornerStats(lines) {
       const idx = lines.findIndex(l => l === "Corner statistics");
-      if (idx === -1) return {};
+      if (idx === -1) return { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null };
       const slice = lines.slice(idx, idx + 45);
       const getPair = (label) => {
         const i = slice.findIndex(l => l === label);
@@ -658,25 +659,23 @@
       return { homeFor, awayFor, homeTot, awayTot, homeO85, awayO85 };
     }
 
-    function extractPairMetric(lines, label, offset) {
+    function extractPairMetric(lines, label, side) {
       const idx = lines.findIndex(l => l === "Goal statistics");
       if (idx === -1) return null;
       const slice = lines.slice(idx, idx + 60);
       const i = slice.findIndex(l => l === label);
       if (i === -1) return null;
-      if (offset === 0) return parseNumber(slice[i - 2]);
-      return parseNumber(slice[i + 2]);
+      return side === 0 ? parseNumber(slice[i - 2]) : parseNumber(slice[i + 2]);
     }
 
     function extractRecentHomeAway(lines, homeTeam, awayTeam) {
       const home = [];
       const away = [];
       const start = lines.findIndex(l => l === "Latest AT HOME");
-      const end = lines.findIndex(l => l === "Points");
+      const end = lines.findIndex((l, i) => i > start && l === "Points");
       if (start === -1 || end === -1) return { home, away };
 
       const block = lines.slice(start, end).join(" ");
-      // Estrai tutti i punteggi nel formato X:Y con contesto
       const regex = /([A-Za-z\s.'-]+?)\s*(\d+:\d+)\s*([A-Za-z\s.'-]+?)(?=\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|$)/g;
       let match;
       while ((match = regex.exec(block)) !== null) {
@@ -685,7 +684,6 @@
         const right = match[3].trim();
         const [g1, g2] = score.split(":").map(Number);
 
-        // Verifica se coinvolge la squadra di casa o trasferta tramite sigla 3 lettere o nome
         const hCode = homeTeam.substring(0, 3).toUpperCase();
         const aCode = awayTeam.substring(0, 3).toUpperCase();
 
@@ -720,7 +718,48 @@
       });
     }
 
-    function extractH2H(lines, homeTeam, awayTeam) {
+    function extractTrends(lines, homeTeam, awayTeam) {
+      const home = [];
+      const away = [];
+      const upIdx = lines.findIndex(l => l.includes("Up trends"));
+      if (upIdx === -1) return { home, away };
+
+      // Trova l'inizio del blocco della seconda squadra vicino ai trend
+      const awayTrendStart = lines.findIndex((l, i) => i > upIdx && l === awayTeam);
+      const endTrends = lines.findIndex((l, i) => i > upIdx && l.startsWith("GPWDL"));
+      if (endTrends === -1) return { home, away };
+
+      let mode = "up";
+      for (let i = upIdx; i < endTrends; i++) {
+        const line = lines[i];
+        if (line.includes("Up trends")) { mode = "up"; continue; }
+        if (line.includes("Down trends")) { mode = "down"; continue; }
+        if (line.includes("Points of Interest")) { mode = "info"; continue; }
+        if (line.startsWith("- ")) {
+          const item = { text: line.substring(2), type: mode };
+          if (awayTrendStart !== -1 && i > awayTrendStart) away.push(item);
+          else home.push(item);
+        }
+      }
+      return { home, away };
+    }
+
+    function renderTrends(elId, list) {
+      const ul = document.getElementById(elId);
+      ul.innerHTML = "";
+      if (!list.length) {
+        ul.innerHTML = `<li style="color:var(--muted);">Nessun trend testuale estratto</li>`;
+        return;
+      }
+      list.forEach(t => {
+        const li = document.createElement("li");
+        li.className = t.type;
+        li.textContent = t.text;
+        ul.appendChild(li);
+      });
+    }
+
+    function extractH2H(lines) {
       const idx = lines.findIndex(l => l === "Stats on above matches");
       if (idx === -1) return "Nessuno storico recente trovato nella pagina";
       const slice = lines.slice(idx, idx + 20).join(" ");
@@ -729,7 +768,7 @@
       return `Over 2.5 nei precedenti: ${o25 ? o25[1] : "-"} • Gol (BTS) nei precedenti: ${bts ? bts[1] : "-"}`;
     }
 
-    function generateSignals(home, away, h, a, corners, recent) {
+    function generateSignals(home, away, h, a, corners, hRank, aRank, hForm8, aForm8) {
       const container = document.getElementById("signalsContainer");
       container.innerHTML = "";
       const signals = [];
@@ -737,26 +776,26 @@
       // 1. Segnale Esito 1X2
       if (h.ppg !== null && a.ppg !== null) {
         const diff = h.ppg - a.ppg;
-        if (diff >= 0.40 && h.wins >= 40) {
+        if (diff >= 0.30 && h.wins >= 40) {
           signals.push({
             type: "green",
             tag: "Segno Favorito",
             title: `Fattore Campo: 1 o 1X (${home})`,
-            desc: `${home} viaggia a ${h.ppg.toFixed(2)} punti/gara in casa (${h.wins}% vittorie), mentre ${away} fuori fa ${a.ppg.toFixed(2)} punti/gara (${a.defeats}% sconfitte).`
+            desc: `${home} fa ${h.ppg.toFixed(2)} PPG in casa (${h.wins}% vittorie) contro ${a.ppg.toFixed(2)} PPG di ${away} fuori (${a.defeats}% sconfitte).`
           });
-        } else if (a.ppg - h.ppg >= 0.40 && a.wins >= 40) {
+        } else if (a.ppg - h.ppg >= 0.30 && a.wins >= 40) {
           signals.push({
             type: "green",
             tag: "Colpo Esterno",
             title: `Ospiti Favoriti: 2 o X2 (${away})`,
-            desc: `${away} ha un ottimo rendimento esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie) contro un ${home} debole in casa (${h.defeats}% sconfitte).`
+            desc: `${away} ha un ottimo ruolino esterno (${a.ppg.toFixed(2)} PPG, ${a.wins}% vittorie; ultime 8: ${aForm8.pts} pt) contro un ${home} in difficoltà (ultime 8: ${hForm8.pts} pt).`
           });
         } else {
           signals.push({
             type: "yellow",
             tag: "Equilibrio 1X2",
-            title: "Partita Equilibrata — Evitare 1/2 Secco",
-            desc: `Differenza media punti minima (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori). Meglio valutare Doppia Chance o mercati Gol.`
+            title: "Partita Equilibrata — Meglio Doppia Chance o Gol",
+            desc: `Medie punti vicine (${h.ppg.toFixed(2)} casa vs ${a.ppg.toFixed(2)} fuori). Valuta 1X/X2 o i mercati sui gol.`
           });
         }
       }
@@ -765,14 +804,14 @@
       if (h.o15 !== null && a.o15 !== null) {
         const avgO15 = (h.o15 + a.o15) / 2;
         const avgO25 = (h.o25 + a.o25) / 2;
-        if (avgO25 >= 62) {
+        if (avgO25 >= 60) {
           signals.push({
             type: "green",
             tag: "Trend Gol Alti",
             title: `Ottimo Over 2.5 (${Math.round(avgO25)}% incrociato)`,
-            desc: `Entrambe tendono a gare aperte: ${home} fa Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
+            desc: `${home} registra Over 2.5 nel ${h.o25}% in casa, ${away} nel ${a.o25}% fuori.`
           });
-        } else if (avgO15 >= 70) {
+        } else if (avgO15 >= 75) {
           signals.push({
             type: "green",
             tag: "Alta Affidabilità",
@@ -784,7 +823,7 @@
             type: "red",
             tag: "Allerta Under",
             title: `Rischio Gara Bloccata — Under 2.5 / 3.5`,
-            desc: `Media Over 2.5 bassa (${Math.round(avgO25)}%). ${home} e ${away} registrano molti punteggi chiusi.`
+            desc: `Media Over 2.5 bassa (${Math.round(avgO25)}%). Gare spesso tirate e con pochi gol.`
           });
         }
       }
@@ -792,30 +831,30 @@
       // 3. Segnale Gol / NoGol
       if (h.bts !== null && a.bts !== null) {
         const avgBts = (h.bts + a.bts) / 2;
-        if (avgBts >= 60 && h.failedScore <= 30 && a.failedScore <= 30) {
+        if (avgBts >= 60 && h.failedScore <= 25 && a.failedScore <= 25) {
           signals.push({
             type: "green",
             tag: "Segnale Gol (BTS)",
             title: `Entrambe a Segno Probabile (${Math.round(avgBts)}%)`,
-            desc: `Sia ${home} che ${away} segnano e subiscono con regolarità nel rispettivo contesto casa/trasferta.`
+            desc: `${home} segna nell'${100 - h.failedScore}% delle gare interne (0 clean sheet!) e ${away} segna nel ${100 - a.failedScore}% delle trasferte.`
           });
         } else if (avgBts <= 40 || h.failedScore >= 40 || a.failedScore >= 40) {
           signals.push({
             type: "red",
             tag: "Attenzione NoGol",
             title: `Alto Rischio NoGol (Gol solo al ${Math.round(avgBts)}%)`,
-            desc: `${home} non segna nel ${h.failedScore}% in casa (Clean sheet ${h.cleanSheet}%); ${away} non segna nel ${a.failedScore}% fuori.`
+            desc: `${home} non segna nel ${h.failedScore}% in casa; ${away} non segna nel ${a.failedScore}% fuori.`
           });
         }
       }
 
       // 4. Segnale Corner
-      if (corners.homeFor >= 6.5) {
+      if (corners.homeFor >= 6.5 || corners.awayFor >= 6.0) {
         signals.push({
           type: "green",
           tag: "Mercato Corner",
-          title: `${home} Macina Corner (${corners.homeFor}/gara)`,
-          desc: `Media di ${corners.homeTot} corner totali nelle gare interne di ${home} (Over 8.5 al ${corners.homeO85}%).`
+          title: `Buona Media Corner (${(corners.homeTot || corners.awayTot).toFixed(2)}/gara)`,
+          desc: `${home} batte ${corners.homeFor} corner in casa; ${away} ne batte ${corners.awayFor} fuori.`
         });
       }
 
@@ -884,7 +923,7 @@
       if (!savedPicks.length) return;
       const text = savedPicks.map((p, i) => `${i + 1}. ${p.match} -> ${p.pick}`).join("\n");
       navigator.clipboard.writeText(text);
-      alert("Lista copiata negli appunti! Ora puoi incollarla dove vuoi o tenerla aperta mentre giochi su Sisal.");
+      alert("Lista copiata negli appunti!");
     }
   </script>
 </body>
