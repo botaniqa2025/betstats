@@ -207,7 +207,24 @@
     }
     .recap-summary strong { color: var(--accent); }
 
-    /* Banner NO BET prominente */
+    .web-context-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      color: #e2e8f0;
+    }
+    .web-context-box .wc-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+      letter-spacing: 0.04em;
+    }
+
     .nobet-banner {
       background: rgba(239, 68, 68, 0.18);
       border: 2px solid var(--red);
@@ -223,10 +240,22 @@
       letter-spacing: 0.04em;
       margin-bottom: 4px;
     }
-    .nobet-banner .nb-desc {
-      color: #f1f5f9;
-      font-size: 0.88rem;
+    .nobet-banner .nb-desc { color: #f1f5f9; font-size: 0.88rem; }
+
+    .time-warning-banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1.5px solid var(--yellow);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
     }
+    .time-warning-banner .tw-title {
+      color: #fcd34d;
+      font-weight: 800;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+    }
+    .time-warning-banner .tw-desc { color: #f1f5f9; font-size: 0.84rem; }
 
     .signals-grid {
       display: grid;
@@ -256,6 +285,50 @@
     .signal-box.red .signal-tag { color: var(--red); }
     .signal-title { font-weight: 700; font-size: 0.98rem; color: #fff; margin-bottom: 4px; }
     .signal-desc { font-size: 0.84rem; color: #cbd5e1; }
+
+    /* Ladder Giocate Live (Dalla più facile alla più difficile) */
+    .ladder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .ladder-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .ladder-item:hover { border-color: var(--accent); }
+    .ladder-left { flex: 1; }
+    .ladder-badges { display: flex; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+    .diff-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+    .diff-easy { background: var(--green-bg); color: var(--green); }
+    .diff-mid { background: var(--yellow-bg); color: var(--yellow); }
+    .diff-hard { background: var(--purple-bg); color: var(--purple); }
+    .scope-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      color: var(--accent);
+    }
+    .ladder-bet { font-weight: 800; font-size: 0.96rem; color: #fff; }
+    .ladder-reason { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .ladder-prob { font-weight: 900; font-size: 1.05rem; min-width: 48px; text-align: right; }
 
     .kpi-strip {
       display: grid;
@@ -397,7 +470,7 @@
     <header>
       <div>
         <h1>BetStats <span>Pro</span></h1>
-        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner Bet365</p>
+        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner + Ricerca Web</p>
       </div>
       <div>
         <button class="btn-secondary" onclick="openApiModal()">⚙️ API Key Gemini (<span id="apiStatusBadge">Non impostata</span>)</button>
@@ -408,7 +481,7 @@
     <div class="tabs">
       <button class="tab-btn active" id="tabBtn-soccerstats" onclick="switchTab('soccerstats')">1. SoccerStats (Testo + 1° Tempo)</button>
       <button class="tab-btn" id="tabBtn-screenshot" onclick="switchTab('screenshot')">2. Screenshot Pre-Match (Tuttocampo / Diretta)</button>
-      <button class="tab-btn" id="tabBtn-live" onclick="switchTab('live')">3. Live Scanner (Screenshot Bet365 / Diretta)</button>
+      <button class="tab-btn" id="tabBtn-live" onclick="switchTab('live')">3. Live Scanner (Screenshot + Ricerca Web)</button>
     </div>
 
     <div class="grid-main">
@@ -443,18 +516,18 @@
           </div>
         </div>
 
-        <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE) -->
+        <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE + WEB SEARCH) -->
         <div id="mode-live" class="hidden">
           <div class="card">
             <div class="card-title"><span>Carica o incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
             <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
               <strong>Tocca qui per caricare lo screenshot Live (o Ctrl+V su PC)</strong>
-              <p>Valuta tiri totali, tiri in porta, attacchi pericolosi e minuto: consiglia Segna Solo Casa/Ospite, Over 1.5 1°T, Prossimo Gol oppure NO BET / Lascia Stare</p>
+              <p>Legge statistiche live, cerca su Internet classifica/forma delle due squadre, valuta i minuti residui (1°T e Finale) e ordina le giocate dalla più facile alla più difficile</p>
               <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
             </div>
             <div class="preview-grid" id="livePreviews"></div>
             <div class="btn-row">
-              <button class="btn-primary" id="btnAnalyzeLiveImg" onclick="analyzeLiveScreenshots()">Analizza Partita Live</button>
+              <button class="btn-primary" id="btnAnalyzeLiveImg" onclick="analyzeLiveScreenshots()">Analizza Live + Cerca su Internet</button>
               <button class="btn-secondary" onclick="clearImages('live')">Svuota Immagini</button>
             </div>
           </div>
@@ -476,10 +549,16 @@
             <div class="kpi-strip" id="liveKpiStrip"></div>
 
             <div class="card">
-              <div class="card-title"><span>Lettura Partita & Segnali Scommesse Live</span></div>
+              <div class="card-title"><span>Panoramica Web, Valutazione Minutaggio & Scala Giocate Live</span></div>
+              <div id="liveWebContext" class="web-context-box hidden"></div>
+              <div id="liveTimeWarning" class="time-warning-banner hidden"></div>
               <div id="liveNoBetBanner" class="nobet-banner hidden"></div>
               <div class="recap-summary" id="liveRecapSummary"></div>
-              <div class="signals-grid" id="liveSignalsContainer"></div>
+
+              <div class="card-title" style="margin-top:14px; font-size:0.92rem;">
+                <span>Giocate Live Consigliate (Dalla più facile alla più difficile — Clicca per copiare →)</span>
+              </div>
+              <div class="ladder-list" id="liveLadderContainer"></div>
             </div>
           </div>
         </div>
@@ -498,10 +577,8 @@
             </div>
           </div>
 
-          <!-- KPI RAPIDI -->
           <div class="kpi-strip" id="kpiStrip"></div>
 
-          <!-- RECAP COMPLETO E SEMAFORI -->
           <div class="card">
             <div class="card-title"><span>Recap Completo Partita & Consigli Giocate / Combo</span></div>
             <div id="preNoBetBanner" class="nobet-banner hidden"></div>
@@ -509,7 +586,6 @@
             <div class="signals-grid" id="signalsContainer"></div>
           </div>
 
-          <!-- ANALISI 1° TEMPO (HT) -->
           <div class="card" id="htSectionCard">
             <div class="card-title"><span>Analisi 1° Tempo (HT) — Risultati all'Intervallo & Gol 1°T</span></div>
             <div style="overflow-x:auto;">
@@ -527,7 +603,6 @@
             </div>
           </div>
 
-          <!-- TABELLA CONFRONTO CASA VS TRASFERTA -->
           <div class="card">
             <div class="card-title"><span>Confronto Statistiche: Casa vs Trasferta</span></div>
             <div style="overflow-x:auto;">
@@ -545,7 +620,6 @@
             </div>
           </div>
 
-          <!-- TABELLA DISTRIBUZIONE MULTIGOAL & CORNER -->
           <div class="card">
             <div class="card-title"><span>Fasce Multigoal, Gol nei 2 Tempi & Corner</span></div>
             <div style="overflow-x:auto;">
@@ -563,7 +637,6 @@
             </div>
           </div>
 
-          <!-- ULTIMI RISULTATI SPECIFICI CASA / TRASFERTA -->
           <div class="card">
             <div class="card-title"><span>Ultimi Risultati Specifici (Casa vs Trasferta)</span></div>
             <div class="form-cols">
@@ -578,7 +651,6 @@
             </div>
           </div>
 
-          <!-- TREND SOCCERSTATS -->
           <div class="card" id="trendsCard">
             <div class="card-title"><span>Trend e Segnali Rilevati</span></div>
             <div class="form-cols">
@@ -593,7 +665,6 @@
             </div>
           </div>
 
-          <!-- TABELLA FINALE TUTTE LE SCOMMESSE POSSIBILI -->
           <div class="card">
             <div class="card-title">
               <span>Tabella Completa Probabilità Mercati (1X2, 1° Tempo, Multigoal, Combo)</span>
@@ -621,7 +692,7 @@
         <div class="card note-box">
           <div class="card-title"><span>Appunto Esito per Sisal</span></div>
           <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
-            Scrivi a mano l'esito scelto (o clicca una riga della tabella finale) e salva.
+            Scrivi a mano l'esito scelto (o clicca una giocata consigliata) e salva.
           </p>
           <input type="text" id="pickInput" placeholder="Scrivi qui la tua giocata..." />
           <button class="btn-green" style="width:100%;" onclick="savePick()">+ Salva e Passa alla Prossima</button>
@@ -644,7 +715,7 @@
     <div class="modal-card">
       <div class="card-title"><span>Configura API Key Google AI Studio (Gratuita)</span></div>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-        Serve solo per leggere gli screenshot di Tuttocampo, Diretta.it e Bet365 Live. La chiave resta salvata solo sul tuo dispositivo.
+        Serve per leggere gli screenshot di Tuttocampo, Diretta.it e Bet365 Live + cercare su Internet lo stato di forma delle squadre. La chiave resta salvata solo sul tuo dispositivo.
       </p>
       <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave (es. AIzaSy...)" />
       <div class="btn-row">
@@ -785,9 +856,9 @@
     }
 
     // ==========================================
-    // CHIAMATA GEMINI VISION (gemini-3.5-flash-lite)
+    // CHIAMATA GEMINI VISION (con opzione Ricerca Web Google Search)
     // ==========================================
-    async function callGeminiVision(imagesBase64, promptText) {
+    async function callGeminiVision(imagesBase64, promptText, useGoogleSearch = false) {
       const apiKey = localStorage.getItem("gemini_api_key");
       if (!apiKey) {
         openApiModal();
@@ -801,13 +872,21 @@
         parts.push({ inline_data: { mime_type: mimeType, data } });
       });
 
+      const body = {
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.15 }
+      };
+
+      if (useGoogleSearch) {
+        body.tools = [{ google_search: {} }];
+      } else {
+        body.generationConfig.responseMimeType = "application/json";
+      }
+
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
-        })
+        body: JSON.stringify(body)
       });
 
       if (!res.ok) {
@@ -816,7 +895,10 @@
       }
 
       const json = await res.json();
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      let text = json.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "{}";
+      // Estrae il blocco JSON anche se ci sono backtick markdown attorno
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (jsonMatch) text = jsonMatch[0];
       return JSON.parse(text);
     }
 
@@ -882,27 +964,12 @@
 
       return {
         comp: {
-          ppg,
-          wins: pct(wins),
-          draws: pct(draws),
-          defeats: pct(defeats),
-          gf,
-          ga,
-          totGoals: (gf != null && ga != null) ? gf + ga : null,
-          cleanSheet: pct(cs),
-          failedScore: pct(fts),
-          scoredFirst: null,
-          o15: pct(o15),
-          o25: pct(o25),
-          o35: pct(o35),
-          bts: pct(bts)
+          ppg, wins: pct(wins), draws: pct(draws), defeats: pct(defeats),
+          gf, ga, totGoals: (gf != null && ga != null) ? gf + ga : null,
+          cleanSheet: pct(cs), failedScore: pct(fts), scoredFirst: null,
+          o15: pct(o15), o25: pct(o25), o35: pct(o35), bts: pct(bts)
         },
-        mg: {
-          m01: pct(m01),
-          m23: pct(m23),
-          m24: pct(m24),
-          m4p: pct(m4p)
-        }
+        mg: { m01: pct(m01), m23: pct(m23), m24: pct(m24), m4p: pct(m4p) }
       };
     }
 
@@ -922,10 +989,10 @@
 Estrai i dati grezzi visibili nelle immagini (classifica generale, classifica casa/trasferta con colonna R gol fatti:subiti, e i singoli risultati degli incontri):
 1. Identifica la squadra di CASA (homeTeam) e quella in TRASFERTA (awayTeam) e la data/ora.
 2. Dalle classifiche visibili: estrai posizione, partite giocate (PG), gol fatti (prima cifra di R), gol subiti (seconda cifra di R) e punti (P) sia nella classifica GENERALE sia in quella CASA (per homeTeam) e TRASFERTA (per awayTeam).
-3. Dalle liste "Ultimi Incontri": estrai separatamente le partite giocate IN CASA da homeTeam (es. screenshot con filtro "CASA" attivo) e le partite giocate IN TRASFERTA da awayTeam (es. screenshot con filtro "FUORI" attivo). Se ci sono solo incontri totali, usa quelli.
+3. Dalle liste "Ultimi Incontri": estrai separatamente le partite giocate IN CASA da homeTeam e le partite giocate IN TRASFERTA da awayTeam.
 4. Estrai anche gli eventuali scontri diretti (Testa a Testa).
 
-Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se un dato non appare in nessuno screenshot):
+Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 {
   "homeTeam": "Gravina",
   "awayTeam": "Manfredonia",
@@ -946,7 +1013,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se
 }`;
 
       try {
-        const d = await callGeminiVision(preImages, prompt);
+        const d = await callGeminiVision(preImages, prompt, false);
         const homeTeam = d.homeTeam || "Squadra Casa";
         const awayTeam = d.awayTeam || "Squadra Trasferta";
 
@@ -990,15 +1057,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se
         }
 
         renderUnifiedPreMatchDashboard({
-          homeTeam,
-          awayTeam,
+          homeTeam, awayTeam,
           matchDateStr: d.matchDate || "Da Screenshot",
           homeRank: d.generalRankHome || { pos: "-", gp: "-", pts: "-" },
           awayRank: d.generalRankAway || { pos: "-", gp: "-", pts: "-" },
-          homeForm8: { pts: "-" },
-          awayForm8: { pts: "-" },
-          homeComp: homeCalc.comp,
-          awayComp: awayCalc.comp,
+          homeForm8: { pts: "-" }, awayForm8: { pts: "-" },
+          homeComp: homeCalc.comp, awayComp: awayCalc.comp,
           htData: null,
           mgStats: {
             home01: homeCalc.mg.m01, away01: awayCalc.mg.m01,
@@ -1021,7 +1085,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se
     }
 
     // ==========================================
-    // MODALITÀ 3: LIVE SCANNER AVANZATO (CON NO BET, SEGNA SOLO CASA/OSPITE, OVER 1.5 1°T)
+    // MODALITÀ 3: LIVE SCANNER + RICERCA WEB + VALUTAZIONE MINUTAGGIO + SCALA DIFFICOLTÀ
     // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
@@ -1030,33 +1094,35 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta (usa null se
       }
       const btn = document.getElementById("btnAnalyzeLiveImg");
       btn.disabled = true;
-      btn.textContent = "Analisi Live in corso...";
+      btn.textContent = "Analisi Live + Ricerca Web in corso...";
 
-      const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili. Se un dato non è presente, metti null.
-Restituisci SOLO un oggetto JSON con questa struttura:
+      const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili in campo.
+INOLTRE, usa Google Search per cercare rapidamente su internet come stanno andando attualmente in campionato le due squadre (posizione in classifica, ultimi risultati, se segnano/subiscono molto, rendimento 1° vs 2° tempo) per avere una panoramica completa della situazione.
+
+Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa struttura esatta:
 {
-  "homeTeam": "Casa",
-  "awayTeam": "Trasferta",
-  "minute": 32,
+  "homeTeam": "Nome Squadra Casa",
+  "awayTeam": "Nome Squadra Trasferta",
+  "minute": 40,
+  "halfLabel": "1° Tempo",
   "scoreHome": 0,
   "scoreAway": 0,
-  "possessionHome": 62,
-  "possessionAway": 38,
-  "shotsHome": 9,
-  "shotsAway": 1,
-  "shotsOnTargetHome": 4,
-  "shotsOnTargetAway": 0,
-  "dangerousAttacksHome": 41,
-  "dangerousAttacksAway": 12,
-  "cornersHome": 5,
-  "cornersAway": 1,
-  "redCardsHome": 0,
-  "redCardsAway": 0,
-  "recapItalian": "Sintesi tecnica in 2 frasi di come sta andando la partita, chi sta spingendo e se conviene operare o lasciare stare"
+  "possessionHome": 55,
+  "possessionAway": 45,
+  "shotsHome": 7,
+  "shotsAway": 3,
+  "shotsOnTargetHome": 3,
+  "shotsOnTargetAway": 1,
+  "dangerousAttacksHome": 34,
+  "dangerousAttacksAway": 19,
+  "cornersHome": 4,
+  "cornersAway": 2,
+  "webOverviewItalian": "Panoramica sintetica (2-3 frasi) trovata su internet su classifica, momento di forma e tendenza gol delle due squadre.",
+  "recapItalian": "Analisi tecnica (2 frasi) che incrocia i numeri live dello screenshot con la forma trovata su internet."
 }`;
 
       try {
-        const d = await callGeminiVision(liveImages, prompt);
+        const d = await callGeminiVision(liveImages, prompt, true);
         const home = d.homeTeam || "Casa";
         const away = d.awayTeam || "Trasferta";
         const min = d.minute ?? 0;
@@ -1083,6 +1149,7 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         document.getElementById("liveHomeStats").textContent = `Possesso: ${d.possessionHome ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksHome ?? "-"}`;
         document.getElementById("liveAwayStats").textContent = `Possesso: ${d.possessionAway ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksAway ?? "-"}`;
 
+        // KPI Live
         const strip = document.getElementById("liveKpiStrip");
         strip.innerHTML = "";
         [
@@ -1097,110 +1164,217 @@ Restituisci SOLO un oggetto JSON con questa struttura:
           strip.appendChild(div);
         });
 
-        // Motore decisionale Live (NO BET, Segna Solo Casa/Ospite, Over 1.5 1°T, Over Live, Corner)
-        const liveSignals = [];
+        // Panoramica Web
+        const webBox = document.getElementById("liveWebContext");
+        if (d.webOverviewItalian) {
+          webBox.classList.remove("hidden");
+          webBox.innerHTML = `<div class="wc-title">🌐 Panoramica Squadre dal Web (Classifica & Forma)</div><div>${d.webOverviewItalian}</div>`;
+        } else {
+          webBox.classList.add("hidden");
+        }
+
+        // Controllo Finestra Temporale (Fine 1° Tempo vs Fine Partita)
+        const timeWarn = document.getElementById("liveTimeWarning");
         const noBetBanner = document.getElementById("liveNoBetBanner");
+        timeWarn.classList.add("hidden");
         noBetBanner.classList.add("hidden");
 
-        // 1. Controllo NO BET / Lascia Stare
-        const isDeadMatch = (min >= 25 && totSot <= 1 && totShots <= 4) || (min >= 60 && totSot <= 2 && totShots <= 7);
-        const isTooLate = min >= 83;
-        if (isDeadMatch || isTooLate) {
+        const isEndOfFirstHalf = (min >= 38 && min <= 45);
+        const isEndOfMatch = (min >= 80);
+        const isDeadMatch = (min >= 25 && totSot <= 1 && totShots <= 4) || (min >= 58 && totSot <= 2 && totShots <= 7);
+
+        if (isEndOfFirstHalf) {
+          const minsLeftHT = Math.max(1, 45 - min);
+          timeWarn.classList.remove("hidden");
+          timeWarn.innerHTML = `
+            <div class="tw-title">⏱️ Attenzione Fine 1° Tempo (${min}' — mancano ~${minsLeftHT} min all'intervallo)</div>
+            <div class="tw-desc">Sul punteggio di ${scH}-${scA} a pochi minuti dal 45', <strong>sconsigliato entrare sui mercati 1° Tempo (Over 0.5/1.5 HT)</strong> perché il tempo residuo è troppo stretto. Se i numeri sono buoni, meglio puntare direttamente sui mercati <strong>Tutta la Partita (FT)</strong>.</div>
+          `;
+        }
+
+        if (isDeadMatch || isEndOfMatch) {
           noBetBanner.classList.remove("hidden");
           noBetBanner.innerHTML = `
             <div class="nb-title">⛔ NO BET — Lascia Stare Questa Partita</div>
-            <div class="nb-desc">${isTooLate
-              ? `Siamo al ${min}': tempo residuo troppo ridotto per operare con margine.`
-              : `Ritmo offensivo bassissimo al ${min}' (solo ${totSot} tiri in porta e ${totShots} tiri totali). Partita bloccata, non proficua.`}</div>
+            <div class="nb-desc">${isEndOfMatch
+              ? `Siamo al ${min}': mancano pochissimi minuti al fischio finale, margine statistico troppo risicato per entrare.`
+              : `Ritmo offensivo bassissimo al ${min}' (solo ${totSot} tiri in porta e ${totShots} tiri totali). Partita bloccata, non conviene scommettere.`}</div>
           `;
-          liveSignals.push({
-            type: "red",
-            tag: "Consiglio Principale",
-            title: "NO BET / Passa alla Prossima Gara",
-            desc: "I numeri live non giustificano il rischio. Meglio non scommettere o aspettare un cambio di ritmo."
+        }
+
+        // Costruzione Scala Giocate Live (Dalla più facile alla più difficile)
+        const ladder = [];
+
+        if (isDeadMatch || isEndOfMatch) {
+          ladder.push({
+            diff: "easy",
+            diffLabel: "Scelta Consigliata",
+            scope: "Generale",
+            bet: "NO BET / Passa alla prossima partita",
+            reason: isEndOfMatch ? "Partita agli sgoccioli, rischio troppo alto." : "Tiri in porta quasi assenti, partita bloccata.",
+            prob: 85,
+            color: "var(--red)"
           });
         }
 
-        // 2. Over 1.5 nel 1° Tempo (se siamo nel 1° tempo tra 12' e 38')
-        if (min >= 10 && min <= 38) {
+        // 1. Giocate Facili / Base (Alta copertura)
+        if (!isDeadMatch && min <= 75) {
+          if (totSot >= 4 || totShots >= 9) {
+            const nextOver = (totGoals + 0.5).toFixed(1);
+            ladder.push({
+              diff: "easy",
+              diffLabel: "1. Più Facile (Base)",
+              scope: "Tutta la Partita",
+              bet: `Over ${nextOver} Gol Finale (Almeno 1 altro gol)`,
+              reason: `Al ${min}' sul ${scH}-${scA} si contano già ${totSot} tiri in porta e ${totShots} conclusioni: alta probabilità di almeno una rete entro il 90'.`,
+              prob: Math.min(88, 62 + totSot * 3),
+              color: "var(--green)"
+            });
+          }
+
+          if (totCorners >= 5 && min <= 72) {
+            const cornerLine = (totCorners + 2.5).toFixed(1);
+            ladder.push({
+              diff: "easy",
+              diffLabel: "1. Più Facile (Corner)",
+              scope: "Tutta la Partita",
+              bet: `Over ${cornerLine} Corner Totali`,
+              reason: `Ritmo sulle fasce costante (${totCorners} corner al ${min}'): linea facilmente raggiungibile.`,
+              prob: 76,
+              color: "var(--green)"
+            });
+          }
+        }
+
+        // 2. Giocate Intermedie (1° Tempo se prima del 37', oppure Esiti/Gol Squadra)
+        if (!isDeadMatch && min >= 10 && min <= 36) {
           if (totGoals === 1 && (totSot >= 3 || totShots >= 7)) {
-            liveSignals.push({
-              type: "green",
-              tag: "1° Tempo Caldo",
-              title: `Over 1.5 1° Tempo (HT)`,
-              desc: `Già 1 gol segnato entro il ${min}' e ritmo alto (${totSot} tiri in porta, ${totShots} totali): ottima spinta per il 2° gol prima dell'intervallo.`
+            ladder.push({
+              diff: "mid",
+              diffLabel: "2. Media (1° Tempo)",
+              scope: "Solo 1° Tempo",
+              bet: `Over 1.5 Gol 1° Tempo (HT)`,
+              reason: `Già 1 gol segnato al ${min}' e ritmo vivace (${totSot} tiri in porta): c'è ancora tempo sufficiente prima del 45'.`,
+              prob: 64,
+              color: "var(--yellow)"
             });
-          } else if (totGoals === 0 && totSot >= 4 && totShots >= 9) {
-            liveSignals.push({
-              type: "purple",
-              tag: "1° Tempo Pressione",
-              title: `Over 0.5 1° Tempo (oppure Over 1.5 HT se si sblocca subito)`,
-              desc: `Ancora 0-0 al ${min}', ma già ${totSot} tiri in porta e ${totShots} conclusioni: il gol nell'ultimo quarto d'ora del 1°T è molto probabile.`
+          } else if (totGoals === 0 && totSot >= 4 && totShots >= 8) {
+            ladder.push({
+              diff: "mid",
+              diffLabel: "2. Media (1° Tempo)",
+              scope: "Solo 1° Tempo",
+              bet: `Over 0.5 Gol 1° Tempo (HT)`,
+              reason: `Ancora 0-0 al ${min}', ma ${totSot} tiri in porta prima del 37' lasciano margine per sbloccarla entro l'intervallo.`,
+              prob: 65,
+              color: "var(--yellow)"
             });
           }
         }
 
-        // 3. Segna Solo Casa / Segna Solo Ospite (Monologo di una squadra)
-        if (!isDeadMatch && min >= 20 && min <= 78) {
+        if (!isDeadMatch && min >= 20 && min <= 76) {
           if (sotH >= 4 && sotA <= 1 && shH >= shA * 2 && scA === 0) {
-            liveSignals.push({
-              type: "purple",
-              tag: "Dominio Unilaterale",
-              title: `Segna Solo ${home} (oppure ${home} Prossimo Gol / NoGol)`,
-              desc: `${home} sta dominando (${shH} tiri, ${sotH} in porta) mentre ${away} non calcia quasi mai (${shA} tiri, ${sotA} in porta).`
+            ladder.push({
+              diff: "mid",
+              diffLabel: "2. Media (Monologo Casa)",
+              scope: "Tutta la Partita",
+              bet: `Segna Solo ${home} (NoGol + Segna Casa)`,
+              reason: `${home} domina (${shH} tiri, ${sotH} in porta) mentre ${away} è non pervenuta (${sotA} tiri in porta).`,
+              prob: 66,
+              color: "var(--yellow)"
             });
-          }
-          if (sotA >= 4 && sotH <= 1 && shA >= shH * 2 && scH === 0) {
-            liveSignals.push({
-              type: "purple",
-              tag: "Dominio Esterno",
-              title: `Segna Solo ${away} (oppure ${away} Prossimo Gol / NoGol)`,
-              desc: `${away} in totale controllo (${shA} tiri, ${sotA} in porta) contro un ${home} sterile (${shH} tiri, ${sotH} in porta).`
+          } else if (sotA >= 4 && sotH <= 1 && shA >= shH * 2 && scH === 0) {
+            ladder.push({
+              diff: "mid",
+              diffLabel: "2. Media (Monologo Ospite)",
+              scope: "Tutta la Partita",
+              bet: `Segna Solo ${away} (NoGol + Segna Ospite)`,
+              reason: `${away} in controllo totale (${shA} tiri, ${sotA} in porta) contro un ${home} sterile (${sotH} tiri in porta).`,
+              prob: 66,
+              color: "var(--yellow)"
             });
-          }
-        }
-
-        // 4. Prossimo Gol / Over Finale
-        if (!isDeadMatch && !isTooLate) {
-          if (totSot >= 6 && totShots >= 13) {
-            const nextLine = (totGoals + 0.5).toFixed(1);
-            liveSignals.push({
-              type: "green",
-              tag: "Alta Pressione Gol",
-              title: `Over ${nextLine} Live (Almeno un altro gol)`,
-              desc: `Partita vivacissima al ${min}' sul ${scH}-${scA} con ben ${totSot} tiri in porta complessivi.`
-            });
-          }
-          if (totCorners >= 7 && min <= 75) {
-            liveSignals.push({
-              type: "yellow",
-              tag: "Ritmo Corner",
-              title: `Over ${(totCorners + 2.5).toFixed(1)} Corner Live`,
-              desc: `Già ${totCorners} calci d'angolo battuti al ${min}': le squadre spingono molto sulle fasce.`
+          } else if (sotH >= 3 && sotA >= 3 && totGoals <= 1 && min <= 68) {
+            ladder.push({
+              diff: "mid",
+              diffLabel: "2. Media (Botta e Risposta)",
+              scope: "Tutta la Partita",
+              bet: `Gol (Entrambe Segnano)`,
+              reason: `Entrambe le squadre tirano in porta con pericolosità (${sotH} a ${sotA} tiri in porta al ${min}').`,
+              prob: 62,
+              color: "var(--yellow)"
             });
           }
         }
 
-        if (!liveSignals.length) {
-          liveSignals.push({
-            type: "yellow",
-            tag: "Attesa / Equilibrio",
-            title: "NO BET al momento — Aspetta 10 minuti",
-            desc: `Partita ancora in fase di studio al ${min}' (${totSot} tiri in porta). Meglio attendere prima di entrare.`
+        // 3. Giocate Difficili / Quota Alta (Combo o Over alti)
+        if (!isDeadMatch && min <= 72) {
+          if (sotH >= 5 && sotH >= sotA + 3 && scH <= scA) {
+            ladder.push({
+              diff: "hard",
+              diffLabel: "3. Più Difficile (Quota Alta)",
+              scope: "Tutta la Partita",
+              bet: `1 Finale (${home}) oppure 1 + Over ${(totGoals + 0.5).toFixed(1)}`,
+              reason: `${home} sta creando molto più dell'avversario (${sotH} tiri in porta vs ${sotA}) e può vincerla o ribaltarla.`,
+              prob: 48,
+              color: "var(--purple)"
+            });
+          } else if (sotA >= 5 && sotA >= sotH + 3 && scA <= scH) {
+            ladder.push({
+              diff: "hard",
+              diffLabel: "3. Più Difficile (Quota Alta)",
+              scope: "Tutta la Partita",
+              bet: `2 Finale (${away}) oppure 2 + Over ${(totGoals + 0.5).toFixed(1)}`,
+              reason: `${away} nettamente più pericolosa (${sotA} tiri in porta vs ${sotH}): colpo esterno ad alta quota.`,
+              prob: 48,
+              color: "var(--purple)"
+            });
+          }
+
+          if (totSot >= 7 && totShots >= 15) {
+            const highOver = (totGoals + 1.5).toFixed(1);
+            ladder.push({
+              diff: "hard",
+              diffLabel: "3. Più Difficile (Quota Alta)",
+              scope: "Tutta la Partita",
+              bet: `Over ${highOver} Gol Finale (Almeno altri 2 gol)`,
+              reason: `Partita apertissima con ${totSot} tiri in porta al ${min}': ci sono le condizioni per almeno due reti ulteriori.`,
+              prob: 46,
+              color: "var(--purple)"
+            });
+          }
+        }
+
+        if (!ladder.length) {
+          ladder.push({
+            diff: "mid",
+            diffLabel: "Attesa",
+            scope: "Monitoraggio",
+            bet: "NO BET al momento — Aspetta 10 minuti",
+            reason: `Statistiche ancora equilibrate o poco decise al ${min}' (${totSot} tiri in porta).`,
+            prob: 50,
+            color: "var(--yellow)"
           });
         }
 
         document.getElementById("liveRecapSummary").innerHTML = `<strong>Lettura Live (${min}'):</strong> ${d.recapItalian || "Analisi completata."}`;
 
-        const sigCont = document.getElementById("liveSignalsContainer");
-        sigCont.innerHTML = "";
-        liveSignals.forEach(s => {
+        const ladderCont = document.getElementById("liveLadderContainer");
+        ladderCont.innerHTML = "";
+        ladder.forEach(item => {
           const div = document.createElement("div");
-          div.className = `signal-box ${s.type}`;
-          div.style.cursor = "pointer";
-          div.onclick = () => selectBetFromTable(s.title);
-          div.innerHTML = `<div class="signal-tag">${s.tag}</div><div class="signal-title">${s.title}</div><div class="signal-desc">${s.desc}</div>`;
-          sigCont.appendChild(div);
+          div.className = "ladder-item";
+          div.onclick = () => selectBetFromTable(item.bet);
+          div.innerHTML = `
+            <div class="ladder-left">
+              <div class="ladder-badges">
+                <span class="diff-badge diff-${item.diff}">${item.diffLabel}</span>
+                <span class="scope-badge">${item.scope}</span>
+              </div>
+              <div class="ladder-bet">${item.bet}</div>
+              <div class="ladder-reason">${item.reason}</div>
+            </div>
+            <div class="ladder-prob" style="color:${item.color};">${item.prob}%</div>
+          `;
+          ladderCont.appendChild(div);
         });
 
         document.getElementById("liveDashboard").classList.remove("hidden");
@@ -1208,7 +1382,7 @@ Restituisci SOLO un oggetto JSON con questa struttura:
         alert(e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analizza Partita Live";
+        btn.textContent = "Analizza Live + Cerca su Internet";
       }
     }
 
@@ -2050,7 +2224,6 @@ Restituisci SOLO un oggetto JSON con questa struttura:
       const avgMg24 = (mg.home24 != null && mg.away24 != null) ? Math.round((mg.home24 + mg.away24) / 2) : 0;
       const ppgDiff = (h.ppg != null && a.ppg != null) ? Math.abs(h.ppg - a.ppg) : 0;
 
-      // Valutazione NO BET Pre-Match
       const noClearFavorite = ppgDiff < 0.30;
       const weakGoals = avgO15 > 0 && avgO15 < 62 && avgO25 < 42;
       const inconsistentTeams = (probCasa != null && probCasa < 60) && (probOspite != null && probOspite < 60);
