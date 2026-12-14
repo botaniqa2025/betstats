@@ -286,7 +286,6 @@
     .signal-title { font-weight: 700; font-size: 0.98rem; color: #fff; margin-bottom: 4px; }
     .signal-desc { font-size: 0.84rem; color: #cbd5e1; }
 
-    /* Ladder Giocate Live (Dalla più facile alla più difficile) */
     .ladder-list {
       display: flex;
       flex-direction: column;
@@ -470,7 +469,7 @@
     <header>
       <div>
         <h1>BetStats <span>Pro</span></h1>
-        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner + Ricerca Web</p>
+        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner</p>
       </div>
       <div>
         <button class="btn-secondary" onclick="openApiModal()">⚙️ API Key Gemini (<span id="apiStatusBadge">Non impostata</span>)</button>
@@ -481,7 +480,7 @@
     <div class="tabs">
       <button class="tab-btn active" id="tabBtn-soccerstats" onclick="switchTab('soccerstats')">1. SoccerStats (Testo + 1° Tempo)</button>
       <button class="tab-btn" id="tabBtn-screenshot" onclick="switchTab('screenshot')">2. Screenshot Pre-Match (Tuttocampo / Diretta)</button>
-      <button class="tab-btn" id="tabBtn-live" onclick="switchTab('live')">3. Live Scanner (Screenshot + Ricerca Web)</button>
+      <button class="tab-btn" id="tabBtn-live" onclick="switchTab('live')">3. Live Scanner (Screenshot Bet365 / Diretta)</button>
     </div>
 
     <div class="grid-main">
@@ -516,18 +515,18 @@
           </div>
         </div>
 
-        <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE + WEB SEARCH) -->
+        <!-- MODALITÀ 3: LIVE SCANNER (BET365 / DIRETTA LIVE) -->
         <div id="mode-live" class="hidden">
           <div class="card">
             <div class="card-title"><span>Carica o incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
             <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
               <strong>Tocca qui per caricare lo screenshot Live (o Ctrl+V su PC)</strong>
-              <p>Legge statistiche live, cerca su Internet classifica/forma delle due squadre, valuta i minuti residui (1°T e Finale) e ordina le giocate dalla più facile alla più difficile</p>
+              <p>Legge statistiche live, valuta i minuti residui (1°T e Finale) e ordina le giocate dalla più facile alla più difficile</p>
               <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
             </div>
             <div class="preview-grid" id="livePreviews"></div>
             <div class="btn-row">
-              <button class="btn-primary" id="btnAnalyzeLiveImg" onclick="analyzeLiveScreenshots()">Analizza Live + Cerca su Internet</button>
+              <button class="btn-primary" id="btnAnalyzeLiveImg" onclick="analyzeLiveScreenshots()">Analizza Partita Live</button>
               <button class="btn-secondary" onclick="clearImages('live')">Svuota Immagini</button>
             </div>
           </div>
@@ -549,7 +548,7 @@
             <div class="kpi-strip" id="liveKpiStrip"></div>
 
             <div class="card">
-              <div class="card-title"><span>Panoramica Web, Valutazione Minutaggio & Scala Giocate Live</span></div>
+              <div class="card-title"><span>Panoramica Squadre, Valutazione Minutaggio & Scala Giocate Live</span></div>
               <div id="liveWebContext" class="web-context-box hidden"></div>
               <div id="liveTimeWarning" class="time-warning-banner hidden"></div>
               <div id="liveNoBetBanner" class="nobet-banner hidden"></div>
@@ -715,7 +714,7 @@
     <div class="modal-card">
       <div class="card-title"><span>Configura API Key Google AI Studio (Gratuita)</span></div>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-        Serve per leggere gli screenshot di Tuttocampo, Diretta.it e Bet365 Live + cercare su Internet lo stato di forma delle squadre. La chiave resta salvata solo sul tuo dispositivo.
+        Serve per leggere gli screenshot di Tuttocampo, Diretta.it e Bet365 Live. La chiave resta salvata solo sul tuo dispositivo.
       </p>
       <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave (es. AIzaSy...)" />
       <div class="btn-row">
@@ -856,9 +855,9 @@
     }
 
     // ==========================================
-    // CHIAMATA GEMINI VISION (con opzione Ricerca Web Google Search)
+    // CHIAMATA GEMINI VISION (Piano Gratuito: gemini-3.5-flash-lite senza google_search)
     // ==========================================
-    async function callGeminiVision(imagesBase64, promptText, useGoogleSearch = false) {
+    async function callGeminiVision(imagesBase64, promptText) {
       const apiKey = localStorage.getItem("gemini_api_key");
       if (!apiKey) {
         openApiModal();
@@ -874,14 +873,11 @@
 
       const body = {
         contents: [{ parts }],
-        generationConfig: { temperature: 0.15 }
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.15
+        }
       };
-
-      if (useGoogleSearch) {
-        body.tools = [{ google_search: {} }];
-      } else {
-        body.generationConfig.responseMimeType = "application/json";
-      }
 
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
         method: "POST",
@@ -896,7 +892,6 @@
 
       const json = await res.json();
       let text = json.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "{}";
-      // Estrae il blocco JSON anche se ci sono backtick markdown attorno
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (jsonMatch) text = jsonMatch[0];
       return JSON.parse(text);
@@ -1013,7 +1008,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 }`;
 
       try {
-        const d = await callGeminiVision(preImages, prompt, false);
+        const d = await callGeminiVision(preImages, prompt);
         const homeTeam = d.homeTeam || "Squadra Casa";
         const awayTeam = d.awayTeam || "Squadra Trasferta";
 
@@ -1085,7 +1080,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
     }
 
     // ==========================================
-    // MODALITÀ 3: LIVE SCANNER + RICERCA WEB + VALUTAZIONE MINUTAGGIO + SCALA DIFFICOLTÀ
+    // MODALITÀ 3: LIVE SCANNER + VALUTAZIONE MINUTAGGIO + SCALA DIFFICOLTÀ
     // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
@@ -1094,12 +1089,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
       }
       const btn = document.getElementById("btnAnalyzeLiveImg");
       btn.disabled = true;
-      btn.textContent = "Analisi Live + Ricerca Web in corso...";
+      btn.textContent = "Analisi Live in corso...";
 
       const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili in campo.
-INOLTRE, usa Google Search per cercare rapidamente su internet come stanno andando attualmente in campionato le due squadre (posizione in classifica, ultimi risultati, se segnano/subiscono molto, rendimento 1° vs 2° tempo) per avere una panoramica completa della situazione.
+Inoltre, in base alla tua conoscenza calcistica delle due squadre (blasoni, campionato, attitudine offensiva/difensiva), aggiungi una breve panoramica del profilo delle due squadre.
 
-Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa struttura esatta:
+Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 {
   "homeTeam": "Nome Squadra Casa",
   "awayTeam": "Nome Squadra Trasferta",
@@ -1117,12 +1112,12 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
   "dangerousAttacksAway": 19,
   "cornersHome": 4,
   "cornersAway": 2,
-  "webOverviewItalian": "Panoramica sintetica (2-3 frasi) trovata su internet su classifica, momento di forma e tendenza gol delle due squadre.",
-  "recapItalian": "Analisi tecnica (2 frasi) che incrocia i numeri live dello screenshot con la forma trovata su internet."
+  "teamProfileItalian": "Breve profilo tecnico (1-2 frasi) sul livello e lo stile di gioco delle due squadre.",
+  "recapItalian": "Analisi tecnica (2 frasi) dell'andamento live in base a tiri in porta, minuto e pressione."
 }`;
 
       try {
-        const d = await callGeminiVision(liveImages, prompt, true);
+        const d = await callGeminiVision(liveImages, prompt);
         const home = d.homeTeam || "Casa";
         const away = d.awayTeam || "Trasferta";
         const min = d.minute ?? 0;
@@ -1138,8 +1133,6 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
         const sotA = d.shotsOnTargetAway ?? 0;
         const totSot = sotH + sotA;
 
-        const daH = d.dangerousAttacksHome ?? 0;
-        const daA = d.dangerousAttacksAway ?? 0;
         const totCorners = (d.cornersHome ?? 0) + (d.cornersAway ?? 0);
 
         currentMatchTitle = `${home} - ${away} (LIVE ${min}')`;
@@ -1149,7 +1142,6 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
         document.getElementById("liveHomeStats").textContent = `Possesso: ${d.possessionHome ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksHome ?? "-"}`;
         document.getElementById("liveAwayStats").textContent = `Possesso: ${d.possessionAway ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksAway ?? "-"}`;
 
-        // KPI Live
         const strip = document.getElementById("liveKpiStrip");
         strip.innerHTML = "";
         [
@@ -1164,16 +1156,14 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
           strip.appendChild(div);
         });
 
-        // Panoramica Web
         const webBox = document.getElementById("liveWebContext");
-        if (d.webOverviewItalian) {
+        if (d.teamProfileItalian) {
           webBox.classList.remove("hidden");
-          webBox.innerHTML = `<div class="wc-title">🌐 Panoramica Squadre dal Web (Classifica & Forma)</div><div>${d.webOverviewItalian}</div>`;
+          webBox.innerHTML = `<div class="wc-title">📋 Profilo Squadre & Contesto Match</div><div>${d.teamProfileItalian}</div>`;
         } else {
           webBox.classList.add("hidden");
         }
 
-        // Controllo Finestra Temporale (Fine 1° Tempo vs Fine Partita)
         const timeWarn = document.getElementById("liveTimeWarning");
         const noBetBanner = document.getElementById("liveNoBetBanner");
         timeWarn.classList.add("hidden");
@@ -1202,7 +1192,6 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
           `;
         }
 
-        // Costruzione Scala Giocate Live (Dalla più facile alla più difficile)
         const ladder = [];
 
         if (isDeadMatch || isEndOfMatch) {
@@ -1217,7 +1206,7 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
           });
         }
 
-        // 1. Giocate Facili / Base (Alta copertura)
+        // 1. Giocate Facili / Base
         if (!isDeadMatch && min <= 75) {
           if (totSot >= 4 || totShots >= 9) {
             const nextOver = (totGoals + 0.5).toFixed(1);
@@ -1246,7 +1235,7 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
           }
         }
 
-        // 2. Giocate Intermedie (1° Tempo se prima del 37', oppure Esiti/Gol Squadra)
+        // 2. Giocate Intermedie (1° Tempo solo prima del 37', oppure Gol Squadra / Gol)
         if (!isDeadMatch && min >= 10 && min <= 36) {
           if (totGoals === 1 && (totSot >= 3 || totShots >= 7)) {
             ladder.push({
@@ -1305,7 +1294,7 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
           }
         }
 
-        // 3. Giocate Difficili / Quota Alta (Combo o Over alti)
+        // 3. Giocate Difficili / Quota Alta
         if (!isDeadMatch && min <= 72) {
           if (sotH >= 5 && sotH >= sotA + 3 && scH <= scA) {
             ladder.push({
@@ -1382,7 +1371,7 @@ Restituisci SOLO un oggetto JSON valido (senza testo prima o dopo) con questa st
         alert(e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analizza Live + Cerca su Internet";
+        btn.textContent = "Analizza Partita Live";
       }
     }
 
