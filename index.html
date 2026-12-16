@@ -181,7 +181,6 @@
     }
     .inst-field input:focus { border-color: var(--accent); }
 
-    /* Box Pre-Match Opzionale dentro il Live */
     .live-prematch-drawer {
       background: rgba(56, 189, 248, 0.06);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -544,7 +543,7 @@
 
         <!-- MODALITÀ 3: LIVE SCANNER + CONTESTO PRE-MATCH -->
         <div id="mode-live" class="hidden">
-          <!-- SEZIONE CONTESTO PRE-MATCH OPZIONALE (AUTOMATICO O INCOLLATO QUI) -->
+          <!-- SEZIONE CONTESTO PRE-MATCH OPZIONALE -->
           <div class="card" style="border-color: rgba(56, 189, 248, 0.35);">
             <div class="card-title">
               <span>🧠 Contesto Pre-Match per il Live (Opzionale — Rimonte, 2° Tempo, Medie)</span>
@@ -553,7 +552,6 @@
               </button>
             </div>
 
-            <!-- Badge partita pre-match già caricata/memorizzata -->
             <div id="livePrematchLoadedArea" class="hidden">
               <div class="prematch-pill-active">
                 <span id="livePrematchBadgeText">✓ Dati Pre-Match attivi</span>
@@ -562,7 +560,6 @@
               <p style="font-size:0.8rem; color:#cbd5e1;" id="livePrematchPreviewSummary"></p>
             </div>
 
-            <!-- Riquadro a scomparsa per incollare SoccerStats o Screenshot Pre-Match direttamente nel Live -->
             <div id="livePrematchInputDrawer" class="live-prematch-drawer hidden">
               <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:8px;">
                 Incolla qui il testo di <strong>SoccerStats</strong> oppure carica gli <strong>screenshot pre-match</strong> (Diretta/Tuttocampo): verranno incrociati con i dati live!
@@ -855,7 +852,6 @@
     let liveOddsImages = [];
     let lastLiveContext = null;
 
-    // Archivio Pre-Match per aggancio automatico nel Live
     let storedPrematchForLive = JSON.parse(localStorage.getItem("betstats_last_prematch") || "null");
 
     function getStoredApiKey() {
@@ -1113,7 +1109,7 @@
     }
 
     // ==========================================
-    // CHIAMATA PARALLELA SIMULTANEA
+    // CHIAMATA PARALLELA SIMULTANEA (SOLO MODELLI 3.5 ATTIVI)
     // ==========================================
     async function callGeminiVision(imagesBase64, promptText) {
       const apiKey = getStoredApiKey();
@@ -1138,14 +1134,13 @@
       };
 
       const fastModels = [
-        "gemini-2.5-flash-lite",
         "gemini-3.5-flash-lite",
-        "gemini-2.5-flash"
+        "gemini-3.5-flash"
       ];
 
       const fetchSingleModel = async (model) => {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        const timeoutId = setTimeout(() => controller.abort(), 11000);
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
             method: "POST",
@@ -1173,7 +1168,7 @@
         return await Promise.any(fastModels.map(m => fetchSingleModel(m)));
       } catch (aggErr) {
         const firstMsg = aggErr.errors?.[0]?.message || "Server occupati";
-        throw new Error(`Errore API (${firstMsg}). Controlla che la chiave API sia corretta oppure usa il Calcolo Istantaneo Live.`);
+        throw new Error(`Errore API (${firstMsg}). Riprova tra qualche secondo oppure usa il Calcolo Istantaneo Live.`);
       }
     }
 
@@ -1202,7 +1197,6 @@
       fillMissingOverBts(lines, homeTeam, awayTeam, homeComp, awayComp);
       const halfStats = extractHalfStats(lines);
 
-      // Estrae indici di rimonta / tenuta vantaggio dai trend testuali di SoccerStats
       const extractTeamRecoveryMetrics = (teamName) => {
         let eqRate = null, leadDef = null, ppgConceding = null, lateGoalsPct = null;
         const regexTeam = new RegExp(teamName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
@@ -1258,7 +1252,6 @@
         document.getElementById("livePrematchInputDrawer").classList.add("hidden");
         document.getElementById("btnTogglePrematchText").textContent = "➕ Incolla Dati Pre-Match";
         if (lastLiveContext) {
-          // Ricalcola subito il live con i nuovi dati pre-match appena incollati!
           runInstantOrReloadLastLive();
         }
         return;
@@ -1406,7 +1399,6 @@
         strip.appendChild(div);
       });
 
-      // Analisi incrociata Pre-Match + Live (Rimonte, 2° Tempo, Tenuta)
       const pmBox = document.getElementById("livePrematchInsightBox");
       pmBox.classList.add("hidden");
       let homeComebackStrong = false;
@@ -1423,14 +1415,12 @@
           secondHalfBoost = true;
           pmNotes.push(`<strong>${away}</strong> segna il <strong>${pm.away2H}%</strong> dei suoi gol nella ripresa.`);
         }
-        // Casa sotto nel punteggio ma forte nelle rimonte (es. Inter sotto 0-2)
         if (scH < scA) {
           if ((pm.homeEqRate != null && pm.homeEqRate >= 45) || (pm.homePpgConceding != null && pm.homePpgConceding >= 1.15) || (pm.homePpg != null && pm.awayPpg != null && pm.homePpg > pm.awayPpg + 0.3)) {
             homeComebackStrong = true;
             pmNotes.push(`<strong>Allerta Rimonta ${home}:</strong> anche se è sotto ${scH}-${scA}, nel pre-match ha ottimi numeri di reazione da svantaggio${pm.homeEqRate ? ` (pareggia nel ${pm.homeEqRate}% dei casi)` : ""}${pm.awayLeadDef != null && pm.awayLeadDef <= 65 ? ` e ${away} difende il vantaggio solo nel ${pm.awayLeadDef}%` : ""}.`);
           }
         }
-        // Ospite sotto nel punteggio ma forte nelle rimonte
         if (scA < scH) {
           if ((pm.awayEqRate != null && pm.awayEqRate >= 45) || (pm.awayPpgConceding != null && pm.awayPpgConceding >= 1.15) || (pm.awayPpg != null && pm.homePpg != null && pm.awayPpg > pm.homePpg + 0.3)) {
             awayComebackStrong = true;
@@ -1504,7 +1494,6 @@
             66 + totSot * 2 + shBoost, "var(--green)");
         }
 
-        // Segnali specifici di RIMONTA da incrocio Pre-Match + Live
         if (homeComebackStrong && scH < scA && (sotH >= sotA || shH >= shA)) {
           addOption("mid", "2. Segnale Rimonta (Pre-Match + Live)", "Tutta la Partita", `Prossimo Gol ${home} (o Segna ${home})`,
             `${home} è sotto ${scH}-${scA} ma sta spingendo (${shH} tiri, ${sotH} in porta) e dai dati pre-match rimonta spesso da svantaggio.`,
@@ -1971,7 +1960,7 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
         const recentAwayList = awayMatchesRaw.map(m => ({
           text: `${m.homeName} - ${m.awayName}`,
           score: `${m.homeGoals}:${m.awayGoals}`,
-          res: m.awayGoals > m.homeGoals ? "V" : (m.homeGoals === m.awayGoals ? "N" : "P")
+          res: m.awayGoals > m.homeGoals ? "V" : (m.awayGoals === m.awayGoals ? "N" : "P")
         }));
 
         let h2hText = "Nessun precedente visibile negli screenshot";
@@ -1999,7 +1988,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
         const avgO25 = (homeCalc.comp.o25 != null && awayCalc.comp.o25 != null) ? Math.round((homeCalc.comp.o25 + awayCalc.comp.o25) / 2) : null;
         const avgBts = (homeCalc.comp.bts != null && awayCalc.comp.bts != null) ? Math.round((homeCalc.comp.bts + awayCalc.comp.bts) / 2) : null;
 
-        // Salva automaticamente per l'uso Live
         savePrematchProfile({
           homeTeam, awayTeam,
           homePpg: homeCalc.comp.ppg, awayPpg: awayCalc.comp.ppg,
@@ -2043,7 +2031,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
       const raw = document.getElementById("rawInput").value;
       if (!raw || raw.trim().length < 50) return;
 
-      // Salva anche il profilo pre-match completo (con rimonte e 2° tempo) per il Live!
       const pmProfile = buildPrematchProfileFromSoccerStats(raw);
       savePrematchProfile(pmProfile);
 
