@@ -204,7 +204,6 @@
       color: var(--accent);
     }
 
-    /* Radar + Risultati Esatti Grid */
     .visual-insights-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -426,7 +425,6 @@
     .ladder-prob { font-weight: 900; font-size: 1.05rem; }
     .ladder-minodd { font-size: 0.76rem; color: var(--accent); font-weight: 700; margin-top: 2px; }
 
-    /* Step 2 Verifica Quote Live */
     .step2-box {
       margin-top: 18px;
       background: rgba(167, 139, 250, 0.08);
@@ -993,24 +991,48 @@
       }
     });
 
-    function handleFiles(fileList, target) {
-      Array.from(fileList).forEach(file => {
+    // Comprime l'immagine in JPEG leggero per caricamento istantaneo su rete mobile
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
-          const dataUrl = ev.target.result;
-          if (target === "pre" && preImages.length < 10) {
-            preImages.push(dataUrl);
-            renderPreviews("pre");
-          } else if (target === "live" && liveImages.length < 4) {
-            liveImages.push(dataUrl);
-            renderPreviews("live");
-          } else if (target === "liveOdds" && liveOddsImages.length < 4) {
-            liveOddsImages.push(dataUrl);
-            renderPreviews("liveOdds");
-          }
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1150;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
       });
+    }
+
+    async function handleFiles(fileList, target) {
+      for (const file of Array.from(fileList)) {
+        const compressedUrl = await compressImageFile(file);
+        if (target === "pre" && preImages.length < 10) {
+          preImages.push(compressedUrl);
+          renderPreviews("pre");
+        } else if (target === "live" && liveImages.length < 4) {
+          liveImages.push(compressedUrl);
+          renderPreviews("live");
+        } else if (target === "liveOdds" && liveOddsImages.length < 4) {
+          liveOddsImages.push(compressedUrl);
+          renderPreviews("liveOdds");
+        }
+      }
     }
 
     function renderPreviews(target) {
@@ -1069,9 +1091,9 @@
     }
 
     // ==========================================
-    // CHIAMATA GEMINI VISION (gemini-3.5-flash-lite)
+    // CHIAMATA GEMINI VISION ANTI-BLOCCO (FALLBACK AUTOMATICO SU PIÙ MODELLI)
     // ==========================================
-    async function callGeminiVision(imagesBase64, promptText) {
+    async function callGeminiVision(imagesBase64, promptText, statusBtn = null) {
       const apiKey = localStorage.getItem("gemini_api_key");
       if (!apiKey) {
         openApiModal();
@@ -1093,22 +1115,54 @@
         }
       };
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
+      // Lista modelli in ordine di velocità: se uno è sovraccarico (503/429), passa subito al successivo
+      const fallbackModels = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash"
+      ];
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error?.message || "Errore durante la lettura degli screenshot.");
+      let lastErrorMsg = "Servizio momentaneamente occupato, riprova tra qualche secondo.";
+
+      for (let i = 0; i < fallbackModels.length; i++) {
+        const model = fallbackModels[i];
+        if (statusBtn && i > 0) {
+          statusBtn.textContent = `Server occupato, cambio rapido (${i + 1}/${fallbackModels.length})...`;
+        }
+
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+
+          if (res.ok) {
+            const json = await res.json();
+            let text = json.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "{}";
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (jsonMatch) text = jsonMatch[0];
+            return JSON.parse(text);
+          }
+
+          const err = await res.json().catch(() => ({}));
+          lastErrorMsg = err.error?.message || `Errore HTTP ${res.status}`;
+
+          // Se la chiave API non è valida, inutile provare altri modelli
+          if (res.status === 400 && /API key not valid/i.test(lastErrorMsg)) {
+            throw new Error("API Key non valida. Controlla la chiave in alto a destra.");
+          }
+
+          // Breve pausa di 400ms prima di tentare il modello successivo
+          await new Promise(r => setTimeout(r, 400));
+        } catch (networkErr) {
+          if (/API Key non valida/i.test(networkErr.message)) throw networkErr;
+          lastErrorMsg = networkErr.message;
+        }
       }
 
-      const json = await res.json();
-      let text = json.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "{}";
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) text = jsonMatch[0];
-      return JSON.parse(text);
+      throw new Error(`Tutti i server Gemini sono momentaneamente carichi (${lastErrorMsg}). Le tue immagini sono rimaste caricate: ripremi il pulsante tra 5 secondi senza ricaricare la pagina.`);
     }
 
     // ==========================================
@@ -1317,7 +1371,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 }`;
 
       try {
-        const d = await callGeminiVision(preImages, prompt);
+        const d = await callGeminiVision(preImages, prompt, btn);
         const homeTeam = d.homeTeam || "Squadra Casa";
         const awayTeam = d.awayTeam || "Squadra Trasferta";
 
@@ -1336,7 +1390,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         const recentAwayList = awayMatchesRaw.map(m => ({
           text: `${m.homeName} - ${m.awayName}`,
           score: `${m.homeGoals}:${m.awayGoals}`,
-          res: m.awayGoals > m.homeGoals ? "V" : (m.homeGoals === m.awayGoals ? "N" : "P")
+          res: m.awayGoals > m.homeGoals ? "V" : (m.awayGoals === m.awayGoals ? "N" : "P")
         }));
 
         let h2hText = "Nessun precedente visibile negli screenshot";
@@ -1390,7 +1444,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
     }
 
     // ==========================================
-    // MODALITÀ 3: LIVE SCANNER PRO (STEP 1: xG + PROIEZIONE CORNER + VENTAGLIO ALTERNATIVE)
+    // MODALITÀ 3: LIVE SCANNER PRO (STEP 1 + FALLBACK VELOCE)
     // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
@@ -1431,7 +1485,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 }`;
 
       try {
-        const d = await callGeminiVision(liveImages, prompt);
+        const d = await callGeminiVision(liveImages, prompt, btn);
         const home = d.homeTeam || "Casa";
         const away = d.awayTeam || "Trasferta";
         const min = Math.max(1, d.minute ?? 1);
@@ -1455,14 +1509,11 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         const cA = d.cornersAway ?? 0;
         const totCorners = cH + cA;
 
-        // Proiezione reale dei corner al 90' in base al ritmo attuale
         const projectedCorners90 = Math.round((totCorners / min) * 90);
-        // Linea corner realistica da consigliare (mai sotto totCorners + 3.5 e calibrata sulla proiezione)
         const smartCornerLine = totCorners > 0
           ? (Math.max(totCorners + 3, Math.round((totCorners + projectedCorners90) / 2) - 1) + 0.5).toFixed(1)
           : null;
 
-        // Salviamo il contesto per lo Step 2 (Verifica Quote Screenshot)
         lastLiveContext = {
           home, away, min, scH, scA, totGoals,
           xgH, xgA, totXg,
@@ -1478,7 +1529,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         document.getElementById("liveHomeStats").textContent = `Possesso: ${d.possessionHome ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksHome ?? "-"}${xgH != null ? ` • xG: ${xgH.toFixed(2)}` : ""}`;
         document.getElementById("liveAwayStats").textContent = `Possesso: ${d.possessionAway ?? "-"}% • Att. Pericolosi: ${d.dangerousAttacksAway ?? "-"}${xgA != null ? ` • xG: ${xgA.toFixed(2)}` : ""}`;
 
-        // KPI Live (incluso xG e proiezione corner)
         const strip = document.getElementById("liveKpiStrip");
         strip.innerHTML = "";
         const kpis = [
@@ -1518,7 +1568,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 
         const isEndOfFirstHalf = (min >= 38 && min <= 45);
         const isEndOfMatch = (min >= 80);
-        // NO BET solo se la partita è davvero spenta (pochi tiri E xG bassissimi)
         const lowXg = (totXg == null) || (totXg < 0.25 && min >= 25);
         const isDeadMatch = (min >= 28 && totSot <= 1 && totShots <= 4 && lowXg) || (min >= 60 && totSot <= 2 && totShots <= 7);
 
@@ -1541,7 +1590,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           `;
         }
 
-        // Costruzione Ventaglio Completo di Alternative Live (calcolate in base al minuto e ritmo)
         const ladder = [];
         const addOption = (diff, diffLabel, scope, bet, reason, prob, color) => {
           const p = Math.max(25, Math.min(90, Math.round(prob)));
@@ -1555,7 +1603,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         }
 
         if (!isDeadMatch && min <= 76) {
-          // 1. Opzione Base / Prudente (Over Gol Finale)
           const nextOver1 = (totGoals + 0.5).toFixed(1);
           const nextOver2 = (totGoals + 1.5).toFixed(1);
           const xgBoost = totXg != null ? Math.round(totXg * 15) : 0;
@@ -1570,7 +1617,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
               66 + totSot * 2, "var(--green)");
           }
 
-          // 2. Opzione 1° Tempo (se siamo entro il 34' e c'è ritmo)
           if (min >= 10 && min <= 34) {
             if (totGoals === 0 && (totSot >= 2 || totShots >= 6 || (totXg != null && totXg >= 0.45))) {
               addOption("mid", "2. Quota Interessante (1° Tempo)", "Solo 1° Tempo", `Over 0.5 Gol 1° Tempo (HT)`,
@@ -1583,14 +1629,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
             }
           }
 
-          // 3. Opzione Corner Calibrata sulla Proiezione Reale
           if (totCorners >= 4 && min <= 70 && smartCornerLine) {
             addOption("mid", "3. Alternativa Corner (Calibrata)", "Tutta la Partita", `Over ${smartCornerLine} Corner Totali`,
               `Già ${totCorners} corner al ${min}' (proiezione ~${projectedCorners90} al 90'): linea calibrata per avere quota reale sul bookmaker.`,
               64, "var(--yellow)");
           }
 
-          // 4. Opzione Squadra / Esito (chi sta spingendo di più)
           const homePushing = (sotH >= sotA + 2) || (xgH != null && xgA != null && xgH >= xgA + 0.35);
           const awayPushing = (sotA >= sotH + 2) || (xgA != null && xgH != null && xgA >= xgH + 0.35) || (shA >= shH + 2 && (d.dangerousAttacksAway ?? 0) >= (d.dangerousAttacksHome ?? 0) + 8);
 
@@ -1639,7 +1683,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           ladderCont.appendChild(div);
         });
 
-        // Se nello stesso screenshot dello Step 1 c'erano già quote visibili, le analizziamo subito
         document.getElementById("liveOddsValueBox").classList.add("hidden");
         if (d.liveOdds && d.liveOdds.length) {
           evaluateExtractedLiveOdds(d.liveOdds);
@@ -1689,7 +1732,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
 }`;
 
       try {
-        const d = await callGeminiVision(liveOddsImages, prompt);
+        const d = await callGeminiVision(liveOddsImages, prompt, btn);
         const list = d.evaluatedOdds || [];
         const box = document.getElementById("liveOddsValueBox");
         if (!list.length) {
