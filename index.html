@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BetStats Pro — SoccerStats, Screenshot & Live Scanner</title>
+  <title>BetStats Pro — Radar, Poisson, Valore Quote & Live Scanner</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -47,6 +47,13 @@
     header h1 { font-size: 1.45rem; font-weight: 800; color: #fff; }
     header h1 span { color: var(--accent); }
     header p { color: var(--muted); font-size: 0.88rem; }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
 
     .tabs {
       display: flex;
@@ -196,6 +203,65 @@
       color: var(--accent);
     }
 
+    /* Radar + Risultati Esatti Grid */
+    .visual-insights-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 780px) { .visual-insights-grid { grid-template-columns: 1fr; } }
+
+    .radar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .radar-legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .exact-scores-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .exact-score-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .exact-score-item:hover { border-color: var(--accent); }
+    .exact-score-val {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff;
+      background: var(--surface-2);
+      padding: 4px 12px;
+      border-radius: 8px;
+    }
+    .exact-score-meta { text-align: right; }
+    .exact-score-prob { font-weight: 800; color: var(--green); font-size: 0.95rem; }
+    .exact-score-fair { font-size: 0.78rem; color: var(--muted); }
+
     .recap-summary {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -224,6 +290,31 @@
       margin-bottom: 4px;
       letter-spacing: 0.04em;
     }
+
+    .value-odds-box {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+    }
+    .value-odds-box .vo-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--green);
+      margin-bottom: 6px;
+    }
+    .value-odd-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+    }
+    .value-odd-row:last-child { border-bottom: none; }
 
     .nobet-banner {
       background: rgba(239, 68, 68, 0.18);
@@ -374,8 +465,16 @@
       color: var(--muted);
       text-transform: uppercase;
     }
+    .fair-odd-badge {
+      font-weight: 800;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+    }
     .prob-bar-wrap { display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .prob-bar { width: 70px; height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .prob-bar { width: 65px; height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
     .prob-fill { height: 100%; border-radius: 99px; }
 
     .form-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -469,10 +568,11 @@
     <header>
       <div>
         <h1>BetStats <span>Pro</span></h1>
-        <p>SoccerStats + Primi Tempi HT • Screenshot Tuttocampo/Diretta • Live Scanner</p>
+        <p>Radar Confronto • Top Risultati Esatti • Quota Minima Valore • Screenshot & Live</p>
       </div>
-      <div>
-        <button class="btn-secondary" onclick="openApiModal()">⚙️ API Key Gemini (<span id="apiStatusBadge">Non impostata</span>)</button>
+      <div class="header-actions">
+        <button class="btn-green" onclick="smartPasteFromClipboard()">📋 Incolla dagli Appunti</button>
+        <button class="btn-secondary" onclick="openApiModal()">⚙️ API Key (<span id="apiStatusBadge">Non impostata</span>)</button>
       </div>
     </header>
 
@@ -504,7 +604,7 @@
             <div class="card-title"><span>Carica o incolla fino a 10 screenshot (Tuttocampo, Serie D, Diretta.it)</span></div>
             <div class="paste-zone" id="prePasteZone" onclick="document.getElementById('preFileInput').click()">
               <strong>Tocca qui per scegliere gli screenshot dalla galleria (o Ctrl+V su PC)</strong>
-              <p>Carica classifica generale, classifica casa/trasferta e ultimi incontri: l'app calcola da sola medie gol, Over, Gol, Multigol o segnala NO BET</p>
+              <p>Include classifica generale, casa/trasferta, ultimi incontri e (se vuoi) schermata quote: calcola tutto in automatico</p>
               <input type="file" id="preFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'pre')" />
             </div>
             <div class="preview-grid" id="prePreviews"></div>
@@ -521,7 +621,7 @@
             <div class="card-title"><span>Carica o incolla screenshot della partita LIVE (Bet365, Diretta, Sisal)</span></div>
             <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
               <strong>Tocca qui per caricare lo screenshot Live (o Ctrl+V su PC)</strong>
-              <p>Legge statistiche live, valuta i minuti residui (1°T e Finale) e ordina le giocate dalla più facile alla più difficile</p>
+              <p>Legge statistiche live e eventuali quote visibili, valuta i minuti residui (1°T e Finale) e ordina le giocate dalla più facile alla più difficile</p>
               <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
             </div>
             <div class="preview-grid" id="livePreviews"></div>
@@ -550,6 +650,7 @@
             <div class="card">
               <div class="card-title"><span>Panoramica Squadre, Valutazione Minutaggio & Scala Giocate Live</span></div>
               <div id="liveWebContext" class="web-context-box hidden"></div>
+              <div id="liveOddsValueBox" class="value-odds-box hidden"></div>
               <div id="liveTimeWarning" class="time-warning-banner hidden"></div>
               <div id="liveNoBetBanner" class="nobet-banner hidden"></div>
               <div class="recap-summary" id="liveRecapSummary"></div>
@@ -578,14 +679,39 @@
 
           <div class="kpi-strip" id="kpiStrip"></div>
 
+          <!-- RECAP COMPLETO E SEMAFORI -->
           <div class="card">
             <div class="card-title"><span>Recap Completo Partita & Consigli Giocate / Combo</span></div>
             <div id="preNoBetBanner" class="nobet-banner hidden"></div>
+            <div id="preValueOddsBox" class="value-odds-box hidden"></div>
             <div class="recap-summary" id="recapSummary"></div>
             <div class="signals-grid" id="signalsContainer"></div>
           </div>
 
-          <div class="card" id="htSectionCard">
+          <!-- RADAR DI CONFRONTO & TOP 3 RISULTATI ESATTI -->
+          <div class="visual-insights-grid">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title"><span>Profilo Squadre (Radar Casa vs Trasferta)</span></div>
+              <div class="radar-wrap">
+                <svg id="radarSvg" width="270" height="240" viewBox="0 0 270 240"></svg>
+                <div class="radar-legend">
+                  <span><span class="legend-dot" style="background:#38bdf8;"></span><span id="radarLegHome">Casa</span></span>
+                  <span><span class="legend-dot" style="background:#f59e0b;"></span><span id="radarLegAway">Trasferta</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title"><span>Top 3 Risultati Esatti (Modello Poisson)</span></div>
+              <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+                Calcolati in automatico dalle medie gol fatti/subiti Casa vs Trasferta (clicca per copiare).
+              </p>
+              <div class="exact-scores-list" id="exactScoresContainer"></div>
+            </div>
+          </div>
+
+          <!-- ANALISI 1° TEMPO (HT) -->
+          <div class="card" id="htSectionCard" style="margin-top:18px;">
             <div class="card-title"><span>Analisi 1° Tempo (HT) — Risultati all'Intervallo & Gol 1°T</span></div>
             <div style="overflow-x:auto;">
               <table>
@@ -602,7 +728,8 @@
             </div>
           </div>
 
-          <div class="card">
+          <!-- TABELLA CONFRONTO CASA VS TRASFERTA -->
+          <div class="card" style="margin-top:18px;">
             <div class="card-title"><span>Confronto Statistiche: Casa vs Trasferta</span></div>
             <div style="overflow-x:auto;">
               <table>
@@ -619,6 +746,7 @@
             </div>
           </div>
 
+          <!-- TABELLA DISTRIBUZIONE MULTIGOAL & CORNER -->
           <div class="card">
             <div class="card-title"><span>Fasce Multigoal, Gol nei 2 Tempi & Corner</span></div>
             <div style="overflow-x:auto;">
@@ -636,6 +764,7 @@
             </div>
           </div>
 
+          <!-- ULTIMI RISULTATI SPECIFICI CASA / TRASFERTA -->
           <div class="card">
             <div class="card-title"><span>Ultimi Risultati Specifici (Casa vs Trasferta)</span></div>
             <div class="form-cols">
@@ -650,6 +779,7 @@
             </div>
           </div>
 
+          <!-- TREND SOCCERSTATS -->
           <div class="card" id="trendsCard">
             <div class="card-title"><span>Trend e Segnali Rilevati</span></div>
             <div class="form-cols">
@@ -664,10 +794,11 @@
             </div>
           </div>
 
+          <!-- TABELLA FINALE TUTTE LE SCOMMESSE POSSIBILI -->
           <div class="card">
             <div class="card-title">
-              <span>Tabella Completa Probabilità Mercati (1X2, 1° Tempo, Multigoal, Combo)</span>
-              <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">Clicca su una riga per copiarla nell'appunto →</span>
+              <span>Tabella Completa Probabilità & Quota Minima Conveniente (Sisal)</span>
+              <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">Se Sisal paga sopra la Quota Minima, c'è valore →</span>
             </div>
             <div style="overflow-x:auto;">
               <table class="odds-table">
@@ -676,6 +807,7 @@
                     <th>Scommessa / Mercato</th>
                     <th>Categoria</th>
                     <th>Probabilità Stimata</th>
+                    <th>Quota Minima</th>
                     <th>Semaforo</th>
                   </tr>
                 </thead>
@@ -770,6 +902,35 @@
       document.getElementById("liveDashboard").classList.add("hidden");
     }
 
+    // Pulsante intelligente "Incolla dagli Appunti" (riconosce testo o immagini)
+    async function smartPasteFromClipboard() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find(t => t.startsWith("image/"));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const file = new File([blob], "clipboard.png", { type: imgType });
+              if (currentTab === "soccerstats") switchTab("screenshot");
+              handleFiles([file], currentTab === "live" ? "live" : "pre");
+              return;
+            }
+          }
+        }
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim().length > 20) {
+          switchTab("soccerstats");
+          document.getElementById("rawInput").value = text;
+          analyzeSoccerStats();
+          return;
+        }
+        alert("Nessun testo o screenshot trovato negli appunti.");
+      } catch (e) {
+        alert("Per incollare da questo browser, premi Ctrl+V (su PC) oppure tocca dentro il riquadro.");
+      }
+    }
+
     document.addEventListener("paste", (e) => {
       if (currentTab === "soccerstats") return;
       const items = e.clipboardData?.items;
@@ -855,7 +1016,7 @@
     }
 
     // ==========================================
-    // CHIAMATA GEMINI VISION (Piano Gratuito: gemini-3.5-flash-lite senza google_search)
+    // CHIAMATA GEMINI VISION (gemini-3.5-flash-lite)
     // ==========================================
     async function callGeminiVision(imagesBase64, promptText) {
       const apiKey = localStorage.getItem("gemini_api_key");
@@ -895,6 +1056,114 @@
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (jsonMatch) text = jsonMatch[0];
       return JSON.parse(text);
+    }
+
+    // ==========================================
+    // GRAFICO RADAR SVG & TOP 3 RISULTATI ESATTI (POISSON)
+    // ==========================================
+    function renderRadarChart(homeName, awayName, h, a) {
+      const svg = document.getElementById("radarSvg");
+      document.getElementById("radarLegHome").textContent = homeName;
+      document.getElementById("radarLegAway").textContent = awayName;
+
+      // 6 assi normalizzati da 0 a 100
+      const normGoals = (g) => g != null ? Math.min(100, Math.round((g / 2.8) * 100)) : 50;
+      const normDef = (ga) => ga != null ? Math.max(10, Math.min(100, Math.round((1 - ga / 2.8) * 100))) : 50;
+      const normPpg = (p) => p != null ? Math.min(100, Math.round((p / 3) * 100)) : 50;
+
+      const homeVals = [
+        normGoals(h.gf),
+        normDef(h.ga),
+        h.o15 ?? 50,
+        h.o25 ?? 45,
+        h.bts ?? 50,
+        normPpg(h.ppg)
+      ];
+      const awayVals = [
+        normGoals(a.gf),
+        normDef(a.ga),
+        a.o15 ?? 50,
+        a.o25 ?? 45,
+        a.bts ?? 50,
+        normPpg(a.ppg)
+      ];
+
+      const labels = ["Attacco", "Difesa", "Over 1.5", "Over 2.5", "Gol/BTS", "Punti/PPG"];
+      const cx = 135, cy = 120, maxR = 82;
+      const n = 6;
+
+      const getPoint = (idx, pct) => {
+        const angle = (Math.PI * 2 * idx) / n - Math.PI / 2;
+        const r = (pct / 100) * maxR;
+        return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+      };
+
+      let html = "";
+      // Griglia esagonale
+      [25, 50, 75, 100].forEach(level => {
+        const pts = [];
+        for (let i = 0; i < n; i++) pts.push(getPoint(i, level).join(","));
+        html += `<polygon points="${pts.join(" ")}" fill="none" stroke="#334155" stroke-width="1" />`;
+      });
+
+      // Assi ed etichette
+      for (let i = 0; i < n; i++) {
+        const [x2, y2] = getPoint(i, 100);
+        const [lx, ly] = getPoint(i, 122);
+        html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1" />`;
+        html += `<text x="${lx}" y="${ly}" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${labels[i]}</text>`;
+      }
+
+      const hPts = homeVals.map((v, i) => getPoint(i, v).join(",")).join(" ");
+      const aPts = awayVals.map((v, i) => getPoint(i, v).join(",")).join(" ");
+
+      html += `<polygon points="${hPts}" fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="2" />`;
+      html += `<polygon points="${aPts}" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2" />`;
+
+      svg.innerHTML = html;
+    }
+
+    function renderExactScoresPoisson(homeName, awayName, h, a) {
+      const container = document.getElementById("exactScoresContainer");
+      container.innerHTML = "";
+
+      // Gol attesi incrociati (Lambda Casa e Lambda Trasferta)
+      const lambdaH = (h.gf != null && a.ga != null) ? ((h.gf + a.ga) / 2) : (h.gf ?? 1.35);
+      const lambdaA = (a.gf != null && h.ga != null) ? ((a.gf + h.ga) / 2) : (a.gf ?? 1.15);
+
+      const fact = [1, 1, 2, 6, 24, 120];
+      const poisson = (lam, k) => (Math.pow(lam, k) * Math.exp(-lam)) / fact[k];
+
+      const scores = [];
+      for (let i = 0; i <= 4; i++) {
+        for (let j = 0; j <= 4; j++) {
+          const prob = poisson(lambdaH, i) * poisson(lambdaA, j) * 100;
+          scores.push({ score: `${i}-${j}`, prob });
+        }
+      }
+
+      scores.sort((x, y) => y.prob - x.prob);
+      const top3 = scores.slice(0, 3);
+
+      top3.forEach((item, idx) => {
+        const p = Math.max(1, Math.round(item.prob));
+        const fairOdd = (100 / Math.max(2, item.prob)).toFixed(2);
+        const div = document.createElement("div");
+        div.className = "exact-score-item";
+        div.onclick = () => selectBetFromTable(`Risultato Esatto ${item.score}`);
+        div.innerHTML = `
+          <div>
+            <div style="font-size:0.74rem; color:var(--muted); font-weight:700;">#${idx + 1} PIÙ PROBABILE</div>
+            <div style="font-size:0.86rem; font-weight:700; color:#e2e8f0;">${homeName} - ${awayName}</div>
+          </div>
+          <div class="exact-score-val">${item.score}</div>
+          <div class="exact-score-meta">
+            <div class="exact-score-prob">${p}%</div>
+            <div class="exact-score-fair">Quota equa @ ${fairOdd}</div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
     }
 
     // ==========================================
@@ -969,7 +1238,7 @@
     }
 
     // ==========================================
-    // MODALITÀ 2: ANALISI SCREENSHOT PRE-MATCH
+    // MODALITÀ 2: ANALISI SCREENSHOT PRE-MATCH (INCLUSE EVENTUALI QUOTE)
     // ==========================================
     async function analyzePreScreenshots() {
       if (!preImages.length) {
@@ -980,12 +1249,12 @@
       btn.disabled = true;
       btn.textContent = "Lettura e calcolo dati in corso...";
 
-      const prompt = `Analizza attentamente TUTTI questi screenshot di calcio (es. Diretta.it, Tuttocampo) per la partita in programma.
-Estrai i dati grezzi visibili nelle immagini (classifica generale, classifica casa/trasferta con colonna R gol fatti:subiti, e i singoli risultati degli incontri):
+      const prompt = `Analizza attentamente TUTTI questi screenshot di calcio (es. Diretta.it, Tuttocampo, Sisal) per la partita in programma.
+Estrai i dati grezzi visibili nelle immagini (classifica generale, classifica casa/trasferta con colonna R gol fatti:subiti, singoli risultati degli incontri e eventuali quote bookmaker visibili):
 1. Identifica la squadra di CASA (homeTeam) e quella in TRASFERTA (awayTeam) e la data/ora.
 2. Dalle classifiche visibili: estrai posizione, partite giocate (PG), gol fatti (prima cifra di R), gol subiti (seconda cifra di R) e punti (P) sia nella classifica GENERALE sia in quella CASA (per homeTeam) e TRASFERTA (per awayTeam).
 3. Dalle liste "Ultimi Incontri": estrai separatamente le partite giocate IN CASA da homeTeam e le partite giocate IN TRASFERTA da awayTeam.
-4. Estrai anche gli eventuali scontri diretti (Testa a Testa).
+4. Estrai anche gli eventuali scontri diretti (Testa a Testa) e le eventuali quote (es. 1, X, 2, Over 2.5, Gol) se presenti in uno degli screenshot.
 
 Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 {
@@ -1004,6 +1273,11 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
   ],
   "h2hMatches": [
     { "homeName": "Manfredonia", "awayName": "Gravina", "homeGoals": 1, "awayGoals": 2 }
+  ],
+  "bookmakerOdds": [
+    { "market": "1", "odd": 2.10 },
+    { "market": "X", "odd": 3.20 },
+    { "market": "2", "odd": 3.40 }
   ]
 }`;
 
@@ -1069,7 +1343,8 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           cornerStats: { homeFor: null, awayFor: null, homeTot: null, awayTot: null, homeO85: null, awayO85: null },
           recentMatches: { home: recentHomeList, away: recentAwayList },
           trends: { home: homeTrends, away: awayTrends },
-          h2hSummary: h2hText
+          h2hSummary: h2hText,
+          bookmakerOdds: d.bookmakerOdds || []
         });
       } catch (e) {
         alert(e.message);
@@ -1080,7 +1355,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
     }
 
     // ==========================================
-    // MODALITÀ 3: LIVE SCANNER + VALUTAZIONE MINUTAGGIO + SCALA DIFFICOLTÀ
+    // MODALITÀ 3: LIVE SCANNER + RILEVAMENTO QUOTE + SCALA DIFFICOLTÀ
     // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
@@ -1091,8 +1366,8 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
       btn.disabled = true;
       btn.textContent = "Analisi Live in corso...";
 
-      const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili in campo.
-Inoltre, in base alla tua conoscenza calcistica delle due squadre (blasoni, campionato, attitudine offensiva/difensiva), aggiungi una breve panoramica del profilo delle due squadre.
+      const prompt = `Analizza questo screenshot di una partita di calcio LIVE (es. Bet365, Diretta.it, Sisal) ed estrai tutte le statistiche visibili in campo e le eventuali quote live visibili nella schermata (es. 1, X, 2, Over/Under, Prossimo Gol).
+Inoltre, in base alla tua conoscenza calcistica delle due squadre, aggiungi una breve panoramica del profilo delle due squadre.
 
 Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
 {
@@ -1112,6 +1387,11 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
   "dangerousAttacksAway": 19,
   "cornersHome": 4,
   "cornersAway": 2,
+  "liveOdds": [
+    { "market": "1", "odd": 1.95 },
+    { "market": "X", "odd": 3.40 },
+    { "market": "2", "odd": 4.20 }
+  ],
   "teamProfileItalian": "Breve profilo tecnico (1-2 frasi) sul livello e lo stile di gioco delle due squadre.",
   "recapItalian": "Analisi tecnica (2 frasi) dell'andamento live in base a tiri in porta, minuto e pressione."
 }`;
@@ -1164,6 +1444,38 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           webBox.classList.add("hidden");
         }
 
+        // Analisi Valore sulle Quote Live lette dallo screenshot (se presenti)
+        const liveOddsBox = document.getElementById("liveOddsValueBox");
+        liveOddsBox.classList.add("hidden");
+        if (d.liveOdds && d.liveOdds.length) {
+          const rows = [];
+          d.liveOdds.forEach(o => {
+            if (!o.odd || o.odd <= 1) return;
+            const impliedPct = Math.round((1 / o.odd) * 100);
+            let modelPct = null;
+            const m = String(o.market).toUpperCase();
+            if (m === "1" && sotH >= sotA + 2) modelPct = Math.min(82, 45 + (sotH - sotA) * 8 + (scH > scA ? 25 : 0));
+            else if (m === "2" && sotA >= sotH + 2) modelPct = Math.min(82, 45 + (sotA - sotH) * 8 + (scA > scH ? 25 : 0));
+            else if (m === "X" && scH === scA && min >= 55 && totSot <= 4) modelPct = Math.min(75, 42 + Math.round((min - 50) * 0.8));
+
+            if (modelPct != null) {
+              const edge = modelPct - impliedPct;
+              if (edge >= 6) {
+                rows.push(`
+                  <div class="value-odd-row" onclick="selectBetFromTable('${o.market} Live @ ${o.odd}')">
+                    <span><strong>${o.market}</strong> (Quota rilevata: <strong>@ ${o.odd}</strong> • Mercato ${impliedPct}%)</span>
+                    <span class="pill pill-high">Modello ${modelPct}% (Vantaggio +${edge}%)</span>
+                  </div>
+                `);
+              }
+            }
+          });
+          if (rows.length) {
+            liveOddsBox.classList.remove("hidden");
+            liveOddsBox.innerHTML = `<div class="vo-title">💎 Vantaggio Rilevato sulle Quote Live dello Screenshot</div>${rows.join("")}`;
+          }
+        }
+
         const timeWarn = document.getElementById("liveTimeWarning");
         const noBetBanner = document.getElementById("liveNoBetBanner");
         timeWarn.classList.add("hidden");
@@ -1206,7 +1518,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           });
         }
 
-        // 1. Giocate Facili / Base
         if (!isDeadMatch && min <= 75) {
           if (totSot >= 4 || totShots >= 9) {
             const nextOver = (totGoals + 0.5).toFixed(1);
@@ -1235,7 +1546,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           }
         }
 
-        // 2. Giocate Intermedie (1° Tempo solo prima del 37', oppure Gol Squadra / Gol)
         if (!isDeadMatch && min >= 10 && min <= 36) {
           if (totGoals === 1 && (totSot >= 3 || totShots >= 7)) {
             ladder.push({
@@ -1294,7 +1604,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           }
         }
 
-        // 3. Giocate Difficili / Quota Alta
         if (!isDeadMatch && min <= 72) {
           if (sotH >= 5 && sotH >= sotA + 3 && scH <= scA) {
             ladder.push({
@@ -1431,12 +1740,13 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         homeComp, awayComp,
         htData: { ...htStats, ...htLeadStats },
         mgStats, halfStats, cornerStats,
-        recentMatches, trends, h2hSummary
+        recentMatches, trends, h2hSummary,
+        bookmakerOdds: []
       });
     }
 
     function renderUnifiedPreMatchDashboard(ctx) {
-      const { homeTeam, awayTeam, matchDateStr, homeRank, awayRank, homeForm8, awayForm8, homeComp, awayComp, htData, mgStats, halfStats, cornerStats, recentMatches, trends, h2hSummary } = ctx;
+      const { homeTeam, awayTeam, matchDateStr, homeRank, awayRank, homeForm8, awayForm8, homeComp, awayComp, htData, mgStats, halfStats, cornerStats, recentMatches, trends, h2hSummary, bookmakerOdds } = ctx;
 
       const homeScoresPct = homeComp.failedScore != null ? (100 - homeComp.failedScore) : null;
       const awayConcedesPct = awayComp.cleanSheet != null ? (100 - awayComp.cleanSheet) : null;
@@ -1500,6 +1810,10 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
           color: avgMg24 >= 65 ? "var(--green)" : "var(--accent)"
         }
       ]);
+
+      // Radar e Top 3 Risultati Esatti Poisson
+      renderRadarChart(homeTeam, awayTeam, homeComp, awayComp);
+      renderExactScoresPoisson(homeTeam, awayTeam, homeComp, awayComp);
 
       const htCard = document.getElementById("htSectionCard");
       if (htData) {
@@ -1634,12 +1948,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
       renderTrends("awayTrendsList", trends.away);
 
       generateSignals(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, cornerStats, htData);
-      renderAllBetsTable(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, htData, cornerStats);
+      renderAllBetsTable(homeTeam, awayTeam, homeComp, awayComp, probSegnaCasa, probSegnaOspite, mgStats, htData, cornerStats, bookmakerOdds);
 
       document.getElementById("dashboard").classList.remove("hidden");
     }
 
-    function renderAllBetsTable(home, away, h, a, probCasa, probOspite, mg, ht, corners) {
+    function renderAllBetsTable(home, away, h, a, probCasa, probOspite, mg, ht, corners, bookmakerOdds = []) {
       const tbody = document.getElementById("allBetsTableBody");
       tbody.innerHTML = "";
 
@@ -1698,53 +2012,77 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
       const cX2_MG13 = Math.min(92, Math.round((pX2 / 100) * (pMg13 / 100) * 106));
 
       const allBets = [
-        { name: `1 (Vittoria ${home})`, cat: "Esito Finale", prob: p1 },
-        { name: `X (Pareggio)`, cat: "Esito Finale", prob: pX },
-        { name: `2 (Vittoria ${away})`, cat: "Esito Finale", prob: p2 },
-        { name: `1X (${home} o Pareggio)`, cat: "Doppia Chance", prob: p1X },
-        { name: `X2 (Pareggio o ${away})`, cat: "Doppia Chance", prob: pX2 },
-        { name: `12 (Vince una delle due)`, cat: "Doppia Chance", prob: p12 },
-        { name: `Segna Casa (${home} Over 0.5)`, cat: "Gol Squadra", prob: pSegnaCasa },
-        { name: `Segna Ospite (${away} Over 0.5)`, cat: "Gol Squadra", prob: pSegnaOspite },
-        { name: `Gol (Entrambe Segnano)`, cat: "Gol / NoGol", prob: pGol },
-        { name: `NoGol (Almeno una non segna)`, cat: "Gol / NoGol", prob: pNoGol },
-        { name: `Over 1.5 Gol`, cat: "Under / Over", prob: pO15 },
-        { name: `Under 1.5 Gol`, cat: "Under / Over", prob: pU15 },
-        { name: `Over 2.5 Gol`, cat: "Under / Over", prob: pO25 },
-        { name: `Under 2.5 Gol`, cat: "Under / Over", prob: pU25 },
-        { name: `Over 3.5 Gol`, cat: "Under / Over", prob: pO35 },
-        { name: `Under 3.5 Gol`, cat: "Under / Over", prob: pU35 }
+        { key: "1", name: `1 (Vittoria ${home})`, cat: "Esito Finale", prob: p1 },
+        { key: "X", name: `X (Pareggio)`, cat: "Esito Finale", prob: pX },
+        { key: "2", name: `2 (Vittoria ${away})`, cat: "Esito Finale", prob: p2 },
+        { key: "1X", name: `1X (${home} o Pareggio)`, cat: "Doppia Chance", prob: p1X },
+        { key: "X2", name: `X2 (Pareggio o ${away})`, cat: "Doppia Chance", prob: pX2 },
+        { key: "12", name: `12 (Vince una delle due)`, cat: "Doppia Chance", prob: p12 },
+        { key: "SEGNA CASA", name: `Segna Casa (${home} Over 0.5)`, cat: "Gol Squadra", prob: pSegnaCasa },
+        { key: "SEGNA OSPITE", name: `Segna Ospite (${away} Over 0.5)`, cat: "Gol Squadra", prob: pSegnaOspite },
+        { key: "GOL", name: `Gol (Entrambe Segnano)`, cat: "Gol / NoGol", prob: pGol },
+        { key: "NOGOL", name: `NoGol (Almeno una non segna)`, cat: "Gol / NoGol", prob: pNoGol },
+        { key: "OVER 1.5", name: `Over 1.5 Gol`, cat: "Under / Over", prob: pO15 },
+        { key: "UNDER 1.5", name: `Under 1.5 Gol`, cat: "Under / Over", prob: pU15 },
+        { key: "OVER 2.5", name: `Over 2.5 Gol`, cat: "Under / Over", prob: pO25 },
+        { key: "UNDER 2.5", name: `Under 2.5 Gol`, cat: "Under / Over", prob: pU25 },
+        { key: "OVER 3.5", name: `Over 3.5 Gol`, cat: "Under / Over", prob: pO35 },
+        { key: "UNDER 3.5", name: `Under 3.5 Gol`, cat: "Under / Over", prob: pU35 }
       ];
 
-      if (pHtO05 != null) allBets.push({ name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO05 });
-      if (pHtO15 != null) allBets.push({ name: `Over 1.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO15 });
-      if (p1HT != null) allBets.push({ name: `1 1° Tempo (${home} avanti HT)`, cat: "1° Tempo (HT)", prob: p1HT });
-      if (pXHT != null) allBets.push({ name: `X 1° Tempo (Pareggio HT)`, cat: "1° Tempo (HT)", prob: pXHT });
-      if (p2HT != null) allBets.push({ name: `2 1° Tempo (${away} avanti HT)`, cat: "1° Tempo (HT)", prob: p2HT });
+      if (pHtO05 != null) allBets.push({ key: "OVER 0.5 HT", name: `Over 0.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO05 });
+      if (pHtO15 != null) allBets.push({ key: "OVER 1.5 HT", name: `Over 1.5 Gol 1° Tempo`, cat: "1° Tempo (HT)", prob: pHtO15 });
+      if (p1HT != null) allBets.push({ key: "1 HT", name: `1 1° Tempo (${home} avanti HT)`, cat: "1° Tempo (HT)", prob: p1HT });
+      if (pXHT != null) allBets.push({ key: "X HT", name: `X 1° Tempo (Pareggio HT)`, cat: "1° Tempo (HT)", prob: pXHT });
+      if (p2HT != null) allBets.push({ key: "2 HT", name: `2 1° Tempo (${away} avanti HT)`, cat: "1° Tempo (HT)", prob: p2HT });
 
       allBets.push(
-        { name: `Multigol 1-3`, cat: "Multigoal", prob: pMg13 },
-        { name: `Multigol 2-3`, cat: "Multigoal", prob: pMg23 },
-        { name: `Multigol 2-4`, cat: "Multigoal", prob: pMg24 },
-        { name: `Multigol 2-5`, cat: "Multigoal", prob: pMg25 },
-        { name: `1 + Over 1.5`, cat: "Combo", prob: c1_O15 },
-        { name: `1X + Over 1.5`, cat: "Combo", prob: c1X_O15 },
-        { name: `1 + Gol`, cat: "Combo", prob: c1_Gol },
-        { name: `1X + Gol`, cat: "Combo", prob: c1X_Gol },
-        { name: `1X + Multigol 1-3`, cat: "Combo", prob: c1X_MG13 },
-        { name: `2 + Over 1.5`, cat: "Combo", prob: c2_O15 },
-        { name: `X2 + Over 1.5`, cat: "Combo", prob: cX2_O15 },
-        { name: `2 + Gol`, cat: "Combo", prob: c2_Gol },
-        { name: `X2 + Gol`, cat: "Combo", prob: cX2_Gol },
-        { name: `X2 + Multigol 1-3`, cat: "Combo", prob: cX2_MG13 }
+        { key: "MG 1-3", name: `Multigol 1-3`, cat: "Multigoal", prob: pMg13 },
+        { key: "MG 2-3", name: `Multigol 2-3`, cat: "Multigoal", prob: pMg23 },
+        { key: "MG 2-4", name: `Multigol 2-4`, cat: "Multigoal", prob: pMg24 },
+        { key: "MG 2-5", name: `Multigol 2-5`, cat: "Multigoal", prob: pMg25 },
+        { key: "1+OVER 1.5", name: `1 + Over 1.5`, cat: "Combo", prob: c1_O15 },
+        { key: "1X+OVER 1.5", name: `1X + Over 1.5`, cat: "Combo", prob: c1X_O15 },
+        { key: "1+GOL", name: `1 + Gol`, cat: "Combo", prob: c1_Gol },
+        { key: "1X+GOL", name: `1X + Gol`, cat: "Combo", prob: c1X_Gol },
+        { key: "1X+MG 1-3", name: `1X + Multigol 1-3`, cat: "Combo", prob: c1X_MG13 },
+        { key: "2+OVER 1.5", name: `2 + Over 1.5`, cat: "Combo", prob: c2_O15 },
+        { key: "X2+OVER 1.5", name: `X2 + Over 1.5`, cat: "Combo", prob: cX2_O15 },
+        { key: "2+GOL", name: `2 + Gol`, cat: "Combo", prob: c2_Gol },
+        { key: "X2+GOL", name: `X2 + Gol`, cat: "Combo", prob: cX2_Gol },
+        { key: "X2+MG 1-3", name: `X2 + Multigol 1-3`, cat: "Combo", prob: cX2_MG13 }
       );
 
       if (pCorner85 != null) {
-        allBets.push({ name: `Over 8.5 Corner Totali`, cat: "Corner", prob: pCorner85 });
+        allBets.push({ key: "OVER 8.5 CORNER", name: `Over 8.5 Corner Totali`, cat: "Corner", prob: pCorner85 });
       }
+
+      // Confronto eventuale con quote lette dagli screenshot pre-match
+      const valueBox = document.getElementById("preValueOddsBox");
+      valueBox.classList.add("hidden");
+      const valueRows = [];
 
       allBets.forEach(b => {
         const p = Math.max(1, Math.min(99, b.prob));
+        const minOdd = (100 / p).toFixed(2);
+
+        // Controllo se una quota dello screenshot corrisponde a questo mercato
+        const matchedOddObj = (bookmakerOdds || []).find(o => String(o.market).toUpperCase().trim() === b.key);
+        let valueTagHtml = "";
+        if (matchedOddObj && matchedOddObj.odd > 1) {
+          const implied = Math.round((1 / matchedOddObj.odd) * 100);
+          const edge = p - implied;
+          if (edge >= 5) {
+            valueTagHtml = ` <span class="pill pill-high" style="margin-left:6px;">VALORE @ ${matchedOddObj.odd} (+${edge}%)</span>`;
+            valueRows.push(`
+              <div class="value-odd-row" onclick="selectBetFromTable('${b.name} @ ${matchedOddObj.odd}')">
+                <span><strong>${b.name}</strong> (Quota bookmaker: <strong>@ ${matchedOddObj.odd}</strong> • Minima @ ${minOdd})</span>
+                <span class="pill pill-high">Vantaggio +${edge}%</span>
+              </div>
+            `);
+          }
+        }
+
         let pillCls = "pill-mid";
         let barColor = "var(--yellow)";
         let labelText = "MEDIA / VALORE";
@@ -1762,7 +2100,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
         const tr = document.createElement("tr");
         tr.onclick = () => selectBetFromTable(b.name);
         tr.innerHTML = `
-          <td><strong>${b.name}</strong></td>
+          <td><strong>${b.name}</strong>${valueTagHtml}</td>
           <td><span class="cat-badge">${b.cat}</span></td>
           <td>
             <div class="prob-bar-wrap">
@@ -1770,10 +2108,16 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
               <strong style="color:${barColor}; min-width:38px;">${p}%</strong>
             </div>
           </td>
+          <td><span class="fair-odd-badge">@ ${minOdd}</span></td>
           <td><span class="pill ${pillCls}">${labelText}</span></td>
         `;
         tbody.appendChild(tr);
       });
+
+      if (valueRows.length) {
+        valueBox.classList.remove("hidden");
+        valueBox.innerHTML = `<div class="vo-title">💎 Quote con Valore Rilevate negli Screenshot</div>${valueRows.join("")}`;
+      }
     }
 
     // ==========================================
@@ -2354,6 +2698,8 @@ Restituisci SOLO un oggetto JSON valido con questa struttura esatta:
       signals.forEach(s => {
         const div = document.createElement("div");
         div.className = `signal-box ${s.type}`;
+        div.style.cursor = "pointer";
+        div.onclick = () => selectBetFromTable(s.title);
         div.innerHTML = `<div class="signal-tag">${s.tag}</div><div class="signal-title">${s.title}</div><div class="signal-desc">${s.desc}</div>`;
         container.appendChild(div);
       });
