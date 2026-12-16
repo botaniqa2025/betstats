@@ -153,7 +153,6 @@
     .btn-purple { background: var(--purple); color: #1e1b4b; }
     .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.3); padding: 6px 10px; font-size: 0.8rem; }
 
-    /* Calcolo Istantaneo Zero-Attesa Live */
     .instant-live-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -478,7 +477,7 @@
       </div>
       <div class="header-actions">
         <button class="btn-green" onclick="smartPasteFromClipboard()">📋 Incolla Rapido</button>
-        <button class="btn-secondary" id="btnApiHeader" onclick="openApiModal()">⚙️ API Key (<span id="apiStatusBadge">Non impostata</span>)</button>
+        <button class="btn-secondary" id="btnApiHeader" onclick="openApiModal()">⚙️ API Key (<span id="apiStatusBadge">Controllo...</span>)</button>
       </div>
     </header>
 
@@ -523,7 +522,7 @@
 
         <!-- MODALITÀ 3: LIVE SCANNER TURBO -->
         <div id="mode-live" class="hidden">
-          <!-- OPZIONE A: CALCOLO ISTANTANEO 0 SECONDI (SENZA ATTESA INTERNET) -->
+          <!-- OPZIONE A: CALCOLO ISTANTANEO 0 SECONDI -->
           <div class="card" style="border-color: rgba(16, 185, 129, 0.4);">
             <div class="card-title">
               <span>⚡ Calcolo Istantaneo Live (0 secondi — senza attesa)</span>
@@ -541,12 +540,12 @@
             <button class="btn-green" style="width:100%;" onclick="runInstantLiveCalc()">⚡ Calcola Subito (Istantaneo)</button>
           </div>
 
-          <!-- OPZIONE B: DA SCREENSHOT CON INVIO PARALLELO VELOCE -->
+          <!-- OPZIONE B: DA SCREENSHOT -->
           <div class="card">
             <div class="card-title"><span>📸 Oppure carica Screenshot Statistiche LIVE (Bet365 / Diretta)</span></div>
             <div class="paste-zone" id="livePasteZone" onclick="document.getElementById('liveFileInput').click()">
               <strong>Tocca qui per caricare lo screenshot Live</strong>
-              <p>Invio simultaneo su 2 server veloci (assicurati che API Key in alto sia "Attiva ✓")</p>
+              <p>Invio simultaneo su 3 server veloci (verifica che API Key in alto sia "Attiva ✓")</p>
               <input type="file" id="liveFileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files, 'live')" />
             </div>
             <div class="preview-grid" id="livePreviews"></div>
@@ -777,13 +776,13 @@
   <!-- MODALE API KEY GEMINI -->
   <div id="apiModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="card-title"><span>Configura API Key Google AI Studio (Gratuita)</span></div>
+      <div class="card-title"><span>Configura API Key Google AI Studio</span></div>
       <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-        Incolla la chiave che inizia con <strong>AIza...</strong> per velocizzare la lettura degli screenshot senza attesa.
+        Incolla la chiave API di Google AI Studio qui sotto (eventuali spazi vengono rimossi in automatico):
       </p>
-      <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave (es. AIzaSy...)" />
+      <input type="text" id="apiKeyInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui la chiave..." />
       <div class="btn-row">
-        <button class="btn-primary" onclick="saveApiKey()">Salva Chiave</button>
+        <button class="btn-primary" onclick="saveApiKey()">Salva e Attiva</button>
         <button class="btn-secondary" onclick="closeApiModal()">Chiudi</button>
       </div>
     </div>
@@ -798,17 +797,19 @@
     let liveOddsImages = [];
     let lastLiveContext = null;
 
-    updateApiBadge();
-    renderSavedPicks();
+    function getStoredApiKey() {
+      const raw = localStorage.getItem("gemini_api_key") || sessionStorage.getItem("gemini_api_key") || "";
+      return raw.replace(/\s+/g, "").trim();
+    }
 
     function updateApiBadge() {
-      const key = localStorage.getItem("gemini_api_key");
+      const key = getStoredApiKey();
       const badge = document.getElementById("apiStatusBadge");
       const btn = document.getElementById("btnApiHeader");
-      if (key && key.startsWith("AIza")) {
+      if (key && key.length >= 20) {
         badge.textContent = "Attiva ✓";
         badge.style.color = "var(--green)";
-        btn.style.borderColor = "rgba(16, 185, 129, 0.5)";
+        btn.style.borderColor = "rgba(16, 185, 129, 0.6)";
       } else {
         badge.textContent = "Mancante — Tocca qui";
         badge.style.color = "var(--red)";
@@ -817,18 +818,26 @@
     }
 
     function openApiModal() {
-      document.getElementById("apiKeyInput").value = localStorage.getItem("gemini_api_key") || "";
+      document.getElementById("apiKeyInput").value = getStoredApiKey();
       document.getElementById("apiModal").classList.remove("hidden");
     }
     function closeApiModal() {
       document.getElementById("apiModal").classList.add("hidden");
     }
     function saveApiKey() {
-      const val = document.getElementById("apiKeyInput").value.trim();
-      localStorage.setItem("gemini_api_key", val);
+      const cleanKey = (document.getElementById("apiKeyInput").value || "").replace(/\s+/g, "").trim();
+      if (cleanKey.length < 15) {
+        alert("La chiave sembra troppo corta: controlla di aver copiato tutta la stringa.");
+        return;
+      }
+      try { localStorage.setItem("gemini_api_key", cleanKey); } catch (e) {}
+      try { sessionStorage.setItem("gemini_api_key", cleanKey); } catch (e) {}
       updateApiBadge();
       closeApiModal();
     }
+
+    updateApiBadge();
+    renderSavedPicks();
 
     function switchTab(tab) {
       currentTab = tab;
@@ -892,7 +901,6 @@
       }
     });
 
-    // Compressione leggera 850px per upload fulmineo da smartphone
     function compressImageFile(file) {
       return new Promise((resolve) => {
         const reader = new FileReader();
@@ -992,13 +1000,13 @@
     }
 
     // ==========================================
-    // CHIAMATA PARALLELA SIMULTANEA (vince il modello più veloce in 1-2 sec!)
+    // CHIAMATA PARALLELA SIMULTANEA
     // ==========================================
     async function callGeminiVision(imagesBase64, promptText) {
-      const apiKey = localStorage.getItem("gemini_api_key");
-      if (!apiKey || !apiKey.startsWith("AIza")) {
+      const apiKey = getStoredApiKey();
+      if (!apiKey || apiKey.length < 15) {
         openApiModal();
-        throw new Error("Configura prima la tua API Key (AIza...) toccando in alto a destra.");
+        throw new Error("Inserisci prima la tua API Key toccando il pulsante in alto a destra.");
       }
 
       const parts = [{ text: promptText }];
@@ -1016,7 +1024,6 @@
         }
       };
 
-      // Lancia in contemporanea i 3 modelli più veloci: il primo che risponde vince!
       const fastModels = [
         "gemini-2.5-flash-lite",
         "gemini-3.5-flash-lite",
@@ -1053,12 +1060,12 @@
         return await Promise.any(fastModels.map(m => fetchSingleModel(m)));
       } catch (aggErr) {
         const firstMsg = aggErr.errors?.[0]?.message || "Server occupati";
-        throw new Error(`Tutti i server sono momentaneamente occupati (${firstMsg}). Usa il box verde "Calcolo Istantaneo Live" qui sopra per 0 secondi di attesa!`);
+        throw new Error(`Errore API (${firstMsg}). Controlla che la chiave API sia corretta oppure usa il Calcolo Istantaneo Live qui sopra.`);
       }
     }
 
     // ==========================================
-    // MOTORE DECISIONALE LIVE CONDIVISO (0 SECONDI)
+    // MOTORE DECISIONALE LIVE CONDIVISO
     // ==========================================
     function renderLiveAnalysisResult(d) {
       const home = d.homeTeam || "Squadra Casa";
@@ -1267,7 +1274,6 @@
       document.getElementById("liveDashboard").classList.remove("hidden");
     }
 
-    // Calcolo Istantaneo 0 secondi senza server
     function runInstantLiveCalc() {
       const min = parseInt(document.getElementById("instMin").value, 10);
       if (!min || min < 1) {
@@ -1297,9 +1303,6 @@
       });
     }
 
-    // ==========================================
-    // MODALITÀ 3: LIVE SCANNER DA SCREENSHOT
-    // ==========================================
     async function analyzeLiveScreenshots() {
       if (!liveImages.length) {
         alert("Carica o incolla prima lo screenshot delle statistiche live.");
@@ -1343,9 +1346,6 @@
       }
     }
 
-    // ==========================================
-    // STEP 2 LIVE: VERIFICA QUOTE DA SCREENSHOT
-    // ==========================================
     async function verifyLiveOddsScreenshots() {
       if (!liveOddsImages.length) {
         alert("Carica o incolla prima lo screenshot delle quote live.");
@@ -1444,9 +1444,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
       }
     }
 
-    // ==========================================
-    // GRAFICO RADAR SVG & TOP 3 RISULTATI ESATTI (POISSON)
-    // ==========================================
     function renderRadarChart(homeName, awayName, h, a) {
       const svg = document.getElementById("radarSvg");
       document.getElementById("radarLegHome").textContent = homeName;
@@ -1534,9 +1531,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
       });
     }
 
-    // ==========================================
-    // MODALITÀ 2: SCREENSHOT PRE-MATCH
-    // ==========================================
     function computeStatsFromMatches(matches, isHomeTeam, tableStats) {
       const n = matches.length;
       let gf = null, ga = null, ppg = null;
@@ -1653,7 +1647,7 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
         const recentAwayList = awayMatchesRaw.map(m => ({
           text: `${m.homeName} - ${m.awayName}`,
           score: `${m.homeGoals}:${m.awayGoals}`,
-          res: m.awayGoals > m.homeGoals ? "V" : (m.awayGoals === m.awayGoals ? "N" : "P")
+          res: m.awayGoals > m.homeGoals ? "V" : (m.homeGoals === m.awayGoals ? "N" : "P")
         }));
 
         let h2hText = "Nessun precedente visibile negli screenshot";
@@ -1706,9 +1700,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
       }
     }
 
-    // ==========================================
-    // MODALITÀ 1: PARSER SOCCERSTATS + PRIMI TEMPI HT
-    // ==========================================
     function analyzeSoccerStats() {
       const raw = document.getElementById("rawInput").value;
       if (!raw || raw.trim().length < 50) return;
@@ -2139,9 +2130,6 @@ Leggi le quote nello screenshot e valuta se CONVIENE, AL LIMITE o NON CONVIENE. 
       }
     }
 
-    // ==========================================
-    // HELPER ESTRAZIONE SOCCERSTATS
-    // ==========================================
     function findTeamInMap(map, teamName) {
       if (map[teamName]) return map[teamName];
       const lower = teamName.toLowerCase();
